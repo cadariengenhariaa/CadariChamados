@@ -3,7 +3,8 @@ Janela principal do Controle de Chamados.
 
 Abre a tela de carregamento, verifica o computador e lê os dados em segundo plano,
 depois monta o topo (abas, tema, zoom) e as duas abas:
-- Novo chamado (novo_chamado.py);
+- Novo chamado: escolha do tipo (escolha.py), chamado regular (novo_chamado.py) e os formulários
+  do catálogo (formulario.py);
 - Chamados (lista_chamados.py).
 
 Os status são os mesmos do quadro do FlowUp, lidos na abertura.
@@ -25,7 +26,10 @@ from chamados.equipe import carregar_equipe
 from chamados.servico import carregar_status
 from chamados.interface import dialogos, tema
 from chamados.interface.carregamento import TelaCarregamento
+from chamados import formularios
 from chamados.interface.comum import CALENDARIOS, chave_ordenacao
+from chamados.interface.escolha import TelaEscolha
+from chamados.interface.formulario import TelaFormulario
 from chamados.interface.janela_verificacao import JanelaVerificacao
 from chamados.interface.lista_chamados import TelaChamados
 from chamados.interface.novo_chamado import TelaNovoChamado
@@ -63,6 +67,8 @@ class App(customtkinter.CTk):
             pass
 
         self.aba_ativa = "Novo chamado"
+        self.sub_novo = "escolha"  # o que a aba Novo chamado mostra: escolha, regular ou id do formulário
+        self.telas_formulario = {}
         self.nomes_map = {}
         self.nomes = []
         self.status_nomes, self.status_final = [], ""
@@ -202,6 +208,8 @@ class App(customtkinter.CTk):
         corpo.grid_columnconfigure(0, weight=1)
         corpo.grid_rowconfigure(0, weight=1)
         tema.estilizar_ttk(self)
+        self.corpo = corpo
+        self.tela_escolha = TelaEscolha(corpo, self, self.abrir_novo)
         self.tela_novo = TelaNovoChamado(corpo, self)
         self.tela_chamados = TelaChamados(corpo, self)
         for t in (self.tela_novo, self.tela_chamados):
@@ -227,11 +235,27 @@ class App(customtkinter.CTk):
         self.tela_chamados.recarregar()
         self.mostrar_tela("Novo chamado")
 
+    def abrir_novo(self, qual):
+        """Troca o que a aba Novo chamado mostra: 'escolha', 'regular' ou o id de um formulário."""
+        if qual not in ("escolha", "regular") and qual not in self.telas_formulario:
+            self.telas_formulario[qual] = TelaFormulario(self.corpo, self, formularios.FORMULARIOS[qual],
+                                                         lambda: self.abrir_novo("escolha"))
+        self.sub_novo = qual
+        self.mostrar_tela("Novo chamado")
+
+    def _tela_novo_atual(self):
+        if self.sub_novo == "escolha":
+            return self.tela_escolha
+        if self.sub_novo == "regular":
+            return self.tela_novo
+        return self.telas_formulario[self.sub_novo]
+
     def mostrar_tela(self, nome):
-        mostrar, esconder = ((self.tela_novo, self.tela_chamados) if nome == "Novo chamado"
-                             else (self.tela_chamados, self.tela_novo))
+        mostrar = self._tela_novo_atual() if nome == "Novo chamado" else self.tela_chamados
         self.aba_ativa = nome
-        esconder.grid_remove()
+        for tela in [self.tela_escolha, self.tela_novo, self.tela_chamados, *self.telas_formulario.values()]:
+            if tela is not mostrar:
+                tela.grid_remove()
         mostrar.grid(row=0, column=0, sticky="nsew")
         for n, b in self.abas.items():
             b.configure(fg_color=tema.COR["topo_ativo"] if n == nome else "transparent",
@@ -275,8 +299,13 @@ class App(customtkinter.CTk):
     def _redesenhar(self):
         """Partes que não são CustomTkinter precisam ser refeitas ao trocar tema ou zoom."""
         tema.estilizar_ttk(self)
-        for titulo in self.tela_novo.titulos + [self.tela_chamados.titulo]:
-            titulo.desenhar()
+        titulos = self.tela_novo.titulos + [self.tela_chamados.titulo]
+        for tela in self.telas_formulario.values():
+            titulos += tela.titulos + [tela.etapas]
+        for titulo in titulos:
+            if titulo.winfo_exists():
+                titulo.desenhar()
+        self.tela_escolha.desenhar()
         for entrada in list(CALENDARIOS):
             if entrada.winfo_exists():
                 tema.ajustar_calendario(entrada)
