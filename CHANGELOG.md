@@ -4,6 +4,13 @@ Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma en
 
 ## 2.6.0 (em desenvolvimento)
 
+### Adicionado
+- Tela "O que você precisa?" no **Novo chamado** (tarefa S02), com um cartão para o **Chamado regular** (o formulário de sempre) e um para cada formulário em etapas.
+- Formulário **Relatar um problema**: sistema ou equipamento afetado, onde acontece, passo a passo, o que deveria acontecer e o que aconteceu, frequência, impacto, anexos (Ctrl+V cola um print) e as informações do computador, preenchidas sozinhas. Tem resumo para conferir antes de enviar. O chamado entra como Suporte TI, sem responsável, e a urgência vem do impacto.
+- Formulários definidos por dados (`src/chamados/formularios/`): um formulário novo é um arquivo de definição ([docs/formularios.md](docs/formularios.md), decisão em `design/decisoes/0004-formularios-definidos-por-dados.md`).
+- Coluna `respostas` no banco, criada sozinha na primeira abertura. Os exes anteriores ignoram a coluna.
+- Nos detalhes do chamado e na descrição da tarefa do FlowUp, as respostas do formulário aparecem separadas por etapa, com botão para abrir cada anexo.
+
 ### Alterado
 - Novo chamado sem rolagem (tarefa S04): Categoria e Assunto na mesma linha, a descrição ocupa a altura que sobra e **Registrar chamado** e **Limpar** ficam logo abaixo do encaminhamento.
 - Painel de detalhes do chamado agrupado: Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência em outra. A linha da imagem só aparece quando o chamado tem anexo.

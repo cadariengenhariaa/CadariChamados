@@ -31,20 +31,23 @@ flowchart LR
 |---|---|
 | `src/chamados/__main__.py` | Ponto de entrada (`python -m chamados`). Fecha a tela do PyInstaller, configura o log e abre a janela principal; erros antes da janela abrir aparecem numa caixa de diálogo. Não abre uma segunda vez (ver `instancia.py`). |
 | `src/chamados/config.py` | Ambiente (Testes ou Produção) e trava contra o ambiente errado, local da pasta de dados, leitura do `config.json`, valores padrão do FlowUp e configuração do log. |
-| `src/chamados/categorias.py` | Categorias e assuntos do formulário (e do filtro da lista). |
+| `src/chamados/categorias.py` | Categorias e assuntos do chamado regular (e do filtro da lista). |
+| `src/chamados/formularios/` | Formulários definidos por dados: peças (`Campo`, `Grupo`, `Etapa`, `Formulario`), regras de exibição e validação, textos da descrição, gravação das respostas e o catálogo. Cada formulário é um arquivo (`relatar_problema.py`). Ver [formularios.md](formularios.md). |
 | `src/chamados/database.py` | Todas as consultas ao SQLite. Nenhum outro módulo escreve SQL. |
 | `src/chamados/equipe.py` | Sincroniza o `nomes_equipe.csv` com os usuários ativos do FlowUp a cada abertura. |
 | `src/chamados/flowup_api.py` | Chamadas HTTP ao FlowUp. Trata redirecionamento, token recusado e falta de conexão e devolve mensagens curtas. |
-| `src/chamados/servico.py` | Regras da integração: montar os dados (título com `[TESTE]` no ambiente de Testes), criar ou atualizar a tarefa, excluir chamado e tarefa. |
+| `src/chamados/servico.py` | Regras da integração: montar os dados (título com `[TESTE]` no ambiente de Testes), criar ou atualizar a tarefa, excluir chamado e tarefa, e registrar os chamados abertos por formulário (`registrar_formulario`). |
 | `src/chamados/verificacao.py` | Verificação do computador: ambiente, pasta da rede, gravação, banco, lista da equipe, configuração e conexão com o FlowUp. Trava de uma verificação por vez (`iniciar_verificacao` / `concluir_verificacao`). |
 | `src/chamados/instancia.py` | Instância única: mutex do Windows por ambiente (Testes e Produção podem ficar abertos juntos, mas nenhum duas vezes) e busca da janela já aberta para trazê-la para frente. |
 | `src/chamados/interface/app.py` | Janela principal: carregamento em segundo plano, topo com abas, tema escuro, zoom e botão "Verificar computador". |
 | `src/chamados/interface/carregamento.py` | Tela de carregamento com a barra de progresso. |
 | `src/chamados/interface/janela_verificacao.py` | Resultado da verificação do computador, com relatório para copiar. Modal; ao fechar, libera uma nova verificação. |
 | `src/chamados/interface/dialogos.py` | Base das janelas secundárias (`JanelaModal`: bloqueia a janela de baixo até ser fechada) e caixas de mensagem e confirmação com a identidade visual da Cadari, no lugar das caixas do Windows. |
-| `src/chamados/interface/novo_chamado.py` | Aba "Novo chamado" (abertura e encaminhamento). |
+| `src/chamados/interface/escolha.py` | Tela "O que você precisa?" da aba Novo chamado: um cartão para o chamado regular e um para cada formulário do catálogo. |
+| `src/chamados/interface/novo_chamado.py` | Chamado regular (abertura e encaminhamento). |
+| `src/chamados/interface/formulario.py` | Tela genérica de formulário em etapas: desenha qualquer definição de `formularios`, valida ao avançar, mostra o resumo e a confirmação. |
 | `src/chamados/interface/lista_chamados.py` | Aba "Chamados" (lista, filtros, detalhes, excluir e exportar). |
-| `src/chamados/interface/comum.py` | Funções usadas por mais de uma tela (datas, ordenação de nomes, campo de calendário). |
+| `src/chamados/interface/comum.py` | Funções usadas por mais de uma tela (datas, ordenação de nomes, campo de calendário, trilha "Novo chamado > ..."). |
 | `src/chamados/interface/tema.py` | Identidade visual: cores (claro, escuro), fonte Franklin Gothic Book, título com listra, rodapé, botões e campos. |
 | `src/chamados/diagnostico_flowup.py` | Verificação da integração, para uso de quem mantém o sistema. Não faz parte do exe. Rodar com `scripts\diagnosticar_flowup.bat`. |
 | `src/chamados/atualizar_testes.py` | Copia os dados de Produção para Testes, apagando os vínculos com o FlowUp. Não faz parte do exe. Rodar com `scripts\atualizar_testes.bat`. |
@@ -55,7 +58,13 @@ A regra de dependência é de cima para baixo: a interface usa o núcleo (`servi
 
 Uma janela só, com duas abas. Antes dela aparecem a tela de abertura do PyInstaller (`assets/tela_abertura.png`, enquanto o exe se descompacta) e a tela de carregamento do programa, que verifica o computador e lê o banco e a lista da equipe. Se a rede não responder, a janela abre mesmo assim e mostra o problema.
 
-### Novo chamado (`interface/novo_chamado.py`)
+### Novo chamado: escolha (`interface/escolha.py`)
+Abre na tela "O que você precisa?", com um cartão para o **Chamado regular** e um para cada formulário do catálogo (hoje, **Relatar um problema**). Os formulários têm a trilha "Novo chamado > ..." para voltar. Trocar de aba não perde o que foi preenchido.
+
+### Formulários em etapas (`interface/formulario.py`)
+Etapas numeradas com barra de progresso, um grupo por coluna, validação ao avançar, resumo com Editar e confirmação com o protocolo. Detalhes e como criar um formulário novo: [formularios.md](formularios.md).
+
+### Chamado regular (`interface/novo_chamado.py`)
 Duas colunas, sem rolagem na janela mínima (1180 x 700):
 
 | Coluna | Campos, na ordem de preenchimento |
@@ -69,7 +78,7 @@ Duas colunas, sem rolagem na janela mínima (1180 x 700):
 
 ### Chamados (`interface/lista_chamados.py`)
 - Filtros por texto (protocolo ou tema), status, categoria e pessoa, e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
-- Painel de detalhes: título, resumo, descrição e miniatura da imagem (clique abre no visualizador do Windows; a linha some quando não há anexo); Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência na mesma linha; Observações da triagem; **Salvar** e **Excluir**.
+- Painel de detalhes: título, resumo, descrição (ou, nos chamados de formulário, as respostas por etapa e um botão para cada anexo) e miniatura da imagem (clique abre no visualizador do Windows; a linha some quando não há anexo); Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência na mesma linha; Observações da triagem; **Salvar** e **Excluir**.
 - O responsável é obrigatório para salvar, porque toda tarefa do FlowUp precisa de um.
 
 ## Dados
@@ -96,7 +105,7 @@ No banco, o caminho do anexo fica relativo à pasta `saida` (`anexos\C034_print.
 | `protocolo` | texto, único | `C` + id com três dígitos (C001...C999, depois C1000) |
 | `nome_solicitante` | texto | Nome escolhido na abertura (vem do `nomes_equipe.csv`) |
 | `software`, `ferramenta`, `tema` | texto | Classificação e título do chamado |
-| `descricao` | texto | Descrição livre |
+| `descricao` | texto | Descrição livre; nos chamados de formulário, as respostas em texto |
 | `data_hora` | timestamp | Abertura, gravada em UTC pelo SQLite. As telas mostram no horário de Brasília |
 | `status` | texto | Não visto, Visto, Em execução, Solucionado, Não solucionado ou Fechado |
 | `designado_por`, `responsavel` | texto | Nomes da lista da equipe |
@@ -105,6 +114,8 @@ No banco, o caminho do anexo fica relativo à pasta `saida` (`anexos\C034_print.
 | `ultima_alteracao_por` | texto | Usuário do Windows que salvou por último |
 | `caminho_imagem` | texto | Caminho do anexo, relativo à pasta de dados (absoluto em registros antigos) |
 | `flowup_task_id` | inteiro | Número da tarefa no FlowUp. Vazio = tarefa ainda não criada |
+| `urgencia` | texto | Baixa, Média, Alta ou Urgente (vai para a prioridade da tarefa) |
+| `respostas` | texto (JSON) | Formulário usado na abertura: `{"formulario", "versao", "respostas"}`. Vazio no chamado regular (2.6.0) |
 
 Os nomes são gravados como texto. Se uma pessoa for renomeada no `nomes_equipe.csv`, os chamados antigos continuam com o nome antigo.
 
@@ -133,7 +144,7 @@ O banco é gravado **antes** da chamada à API. Se o FlowUp falhar, o chamado fi
 | `FollowerUsers` | ID do solicitante (se estiver na lista) + `seguidores_fixos` do `config.json` |
 | `StartDate`, `EndDate` | dia da entrega, das 08:00 às 18:00. Sem data, o momento do salvamento |
 | `Tags` | tag "Chamados" (`tag` do `config.json`) |
-| `Description` | protocolo, solicitante, software, ferramenta, descrição e observações da triagem, em HTML simples (desde a 2.1) |
+| `Description` | protocolo, solicitante, software, ferramenta, descrição e observações da triagem, em HTML simples (desde a 2.1). Nos chamados de formulário, as respostas separadas por etapa no lugar da descrição (2.6.0) |
 | `Comments` | vazio (a API ignora este campo) |
 
 Os demais campos (`IsGantt`, `IgnoreHours`, `EstimatedEffort`, `FollowerTeams`, `ServiceId`...) repetem os valores aceitos pela API desde a primeira versão da integração.

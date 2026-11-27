@@ -38,7 +38,8 @@ Todos os usuários trabalham sobre os mesmos dados, que ficam numa pasta da rede
 
 ## Funcionalidades
 
-- **Novo chamado:** na mesma tela a pessoa preenche o pedido e, se já souber, o responsável, o prazo e o status. O programa devolve o protocolo.
+- **Novo chamado:** a pessoa escolhe entre o **Chamado regular** (pedido e, se já souber, responsável, prazo e status na mesma tela) e **Relatar um problema** (formulário em etapas com o sistema ou equipamento afetado, onde e como o problema acontece). O programa devolve o protocolo.
+- **Formulários definidos por dados:** um formulário novo é um arquivo de definição, sem mudar as telas ([docs/formularios.md](docs/formularios.md)).
 - **Tarefa no FlowUp:** com responsável definido, a tarefa é criada no FlowUp. Sem responsável, o chamado aguarda triagem na aba "Chamados".
 - **Acompanhamento:** a aba "Chamados" tem a lista com filtros e o painel de detalhes, com os botões para salvar alterações (atualiza a tarefa) e excluir (apaga o chamado e a tarefa). Os status são os mesmos do quadro do FlowUp.
 - **Equipe sincronizada:** a cada abertura, a lista de pessoas é atualizada com os usuários ativos do FlowUp.
@@ -53,8 +54,10 @@ Esta seção é para quem só usa o programa. Não precisa instalar Python nem G
 
 1. Abra **Abertura de Chamados** pelo atalho da área de trabalho ou pela pasta `Z:\Biblioteca\Padronização\Cadari\Executaveis`.
 2. Espere a tela de carregamento terminar. Se aparecer a janela de verificação com algum erro, siga a dica mostrada ao lado do item.
-3. Na aba **Novo chamado**, preencha seu nome, a categoria, o assunto, o tema e a descrição. Se quiser, anexe um print pelo botão **Anexar imagem**.
-4. Clique em **Registrar chamado** e anote o protocolo que aparece.
+3. Na aba **Novo chamado**, escolha o tipo de chamado:
+   - **Chamado regular:** preencha seu nome, a categoria, o assunto, o tema e a descrição (e, se quiser, anexe um print) e clique em **Registrar chamado**;
+   - **Relatar um problema:** siga as etapas, confira o resumo e clique em **Enviar chamado**.
+4. Anote o protocolo que aparece.
 5. Para acompanhar, use a aba **Chamados**: filtre pela situação ou pelo nome e clique no chamado para ver os detalhes.
 
 O computador precisa de acesso ao drive Z: e à internet (`https://api.flowup.me`). Se aparecer um erro, abra um chamado de Suporte TI com o print da tela e o relatório do botão **Verificar computador**.
@@ -166,7 +169,8 @@ CadariChamados/
 │       ├── __init__.py             # versão (__version__)
 │       ├── __main__.py             # ponto de entrada
 │       ├── config.py               # ambiente, pasta de dados, config.json, recursos e log
-│       ├── categorias.py           # categorias e assuntos do formulário
+│       ├── categorias.py           # categorias e assuntos do chamado regular
+│       ├── formularios/            # formulários definidos por dados (docs/formularios.md)
 │       ├── database.py             # leitura e gravação no banco SQLite
 │       ├── equipe.py               # sincronização da lista da equipe com o FlowUp
 │       ├── flowup_api.py           # chamadas à API do FlowUp
@@ -255,6 +259,7 @@ Regras do projeto:
 | [docs/arquitetura.md](docs/arquitetura.md) | Organização do código, banco de dados e regras da integração com o FlowUp |
 | [docs/configuracao.md](docs/configuracao.md) | `config.json`, token do FlowUp, IDs, lista da equipe e categorias do formulário |
 | [docs/ambientes.md](docs/ambientes.md) | Ambientes de Testes e Produção e fluxo de publicação entre eles |
+| [docs/formularios.md](docs/formularios.md) | Tela de escolha, formulários em etapas e como criar um formulário novo |
 | [docs/desenvolvimento.md](docs/desenvolvimento.md) | Ambiente, testes, geração do executável e distribuição |
 | [docs/manutencao.md](docs/manutencao.md) | Diagnóstico, erros comuns, logs, backup e histórico de incidentes |
 | [design/decisoes/](design/decisoes/) | Decisões de design, uma por arquivo |

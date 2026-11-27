@@ -3,7 +3,8 @@ Controle de Chamados da Cadari.
 
 Núcleo (sem interface):
     config.py ........ versão, pasta de dados, config.json e log
-    categorias.py .... categorias e assuntos que aparecem no formulário
+    categorias.py .... categorias e assuntos do chamado regular
+    formularios/ ..... formulários definidos por dados (regras, textos e catálogo)
     database.py ...... banco SQLite dos chamados
     equipe.py ........ lista da equipe sincronizada com o FlowUp
     flowup_api.py .... chamadas HTTP à API do FlowUp
