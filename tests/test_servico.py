@@ -61,3 +61,36 @@ class TestServico(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRegistrarFormulario(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from chamados import database
+        database.criar_tabela()
+
+    def test_registra_chamado_com_respostas_e_anexos(self):
+        import json
+        import os
+        import tempfile
+        from chamados import database
+        from chamados.formularios import relatar_problema
+        origem = os.path.join(tempfile.mkdtemp(), "erro.png")
+        with open(origem, "wb") as f:
+            f.write(b"png")
+        respostas = {"solicitante": "Ana", "tipo": relatar_problema.EQUIPAMENTO, "equipamento": "Monitor",
+                     "sistema": "Revit", "resumo": "Monitor piscando", "local": "Escritório",
+                     "passos": ["Liguei", "Piscou"], "esperado": "Imagem", "aconteceu": "Pisca",
+                     "frequencia": "Sempre", "outras_pessoas": "Só comigo", "impacto": "Consigo contornar",
+                     "anexos": [origem]}
+        protocolo, falhas = servico.registrar_formulario(relatar_problema.FORMULARIO, respostas, "Média")
+        self.assertEqual(falhas, [])
+        c = database.buscar_chamado_por_protocolo(protocolo)
+        self.assertEqual((c["software"], c["ferramenta"], c["urgencia"]), ("Suporte TI", "Relato de problema", "Média"))
+        self.assertTrue(c["tema"].endswith("Monitor piscando"))
+        self.assertFalse(c["responsavel"])
+        gravado = json.loads(c["respostas"])["respostas"]
+        self.assertNotIn("sistema", gravado)  # escondido para Equipamento
+        self.assertEqual(gravado["anexos"], [os.path.join("anexos", f"{protocolo}_1_erro.png")])
+        self.assertEqual(c["caminho_imagem"], gravado["anexos"][0])
+        self.assertTrue(os.path.isfile(config.resolver_caminho_dados(gravado["anexos"][0])))

@@ -217,3 +217,51 @@ def excluir_chamado(protocolo, excluir_tarefa=True):
 
     logging.info("Chamado %s excluído (tarefa %s)", protocolo, task_id)
     return f"Chamado {protocolo} excluído.{aviso}"
+
+
+def registrar_formulario(formulario, respostas, urgencia_padrao=None):
+    """
+    Registra um chamado aberto por formulário. Devolve (protocolo, anexos que não puderam ser copiados).
+
+    Grava as colunas fixas (tema, categoria, assunto, descrição em texto e urgência) e o JSON das
+    respostas. Os anexos são copiados para saida\\anexos\\ como <protocolo>_<n>_<nome>; nas respostas
+    ficam os caminhos relativos e a primeira imagem vai para caminho_imagem (miniatura nos detalhes).
+    O chamado entra sem responsável, aguardando a triagem; a tarefa do FlowUp é criada quando
+    alguém o assumir. Lança ErroIntegracao se o banco recusar a gravação.
+    Anexo que falhar na cópia não impede o registro: volta na lista de falhas para avisar a pessoa.
+    """
+    import os
+    import shutil
+    from chamados import formularios
+    from chamados.config import PASTA_ANEXOS
+    from chamados.database import atualizar_caminho_imagem_db, atualizar_respostas_db, registrar_chamado_db
+
+    respostas = formularios.limpar_escondidos(formulario, respostas)
+    dados = formularios.dados_chamado(formulario, respostas, urgencia_padrao)
+    protocolo = registrar_chamado_db(respostas.get("solicitante") or "", dados["software"], dados["ferramenta"],
+                                     dados["tema"], dados["descricao"], urgencia=dados["urgencia"],
+                                     respostas=formularios.serializar(formulario, respostas))
+    if not protocolo:
+        raise ErroIntegracao("Não foi possível registrar o chamado. Confira o acesso à pasta da rede.")
+
+    falhas = []
+    for campo in formulario.campos():
+        if campo.tipo != "anexos" or not respostas.get(campo.id):
+            continue
+        copiados = []
+        for i, origem in enumerate(respostas[campo.id], 1):
+            nome = f"{protocolo}_{i}_{os.path.basename(origem)}"
+            try:
+                os.makedirs(PASTA_ANEXOS, exist_ok=True)
+                shutil.copy(origem, os.path.join(PASTA_ANEXOS, nome))
+                copiados.append(os.path.join("anexos", nome))
+            except OSError as e:
+                logging.error("Anexo %s do %s não copiado: %s", origem, protocolo, e)
+                falhas.append(os.path.basename(origem))
+        respostas[campo.id] = copiados
+        imagens = [c for c in copiados if c.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".bmp"))]
+        if imagens:
+            atualizar_caminho_imagem_db(protocolo, imagens[0])
+        atualizar_respostas_db(protocolo, formularios.serializar(formulario, respostas))
+    logging.info("Chamado %s registrado pelo formulário %s", protocolo, formulario.id)
+    return protocolo, falhas
