@@ -44,7 +44,10 @@ class ErroIntegracao(Exception):
 
 
 def descricao_html(chamado):
-    """Descrição da tarefa no FlowUp (o editor do FlowUp guarda HTML)."""
+    """Descrição da tarefa no FlowUp (o editor do FlowUp guarda HTML).
+
+    Chamados abertos por um formulário levam as respostas organizadas por etapa.
+    """
     def bloco(texto):
         linhas = [html.escape(linha) for linha in str(texto or "").strip().splitlines()]
         return "<br>".join(linhas)
@@ -55,7 +58,12 @@ def descricao_html(chamado):
         f"<p><b>Categoria:</b> {html.escape(chamado.get('software') or '')} | "
         f"<b>Assunto:</b> {html.escape(chamado.get('ferramenta') or '')}</p>",
     ]
-    if (chamado.get("descricao") or "").strip():
+    from chamados import formularios
+    formulario, respostas = formularios.desserializar(chamado.get("respostas"))
+    if formulario:
+        # Aberto por um formulário: respostas organizadas por etapa, em vez do texto corrido
+        partes.append(formularios.descricao_html(formulario, respostas))
+    elif (chamado.get("descricao") or "").strip():
         partes.append(f"<p>{bloco(chamado['descricao'])}</p>")
     if (chamado.get("observacoes") or "").strip():
         partes.append(f"<p><b>Observações da triagem:</b><br>{bloco(chamado['observacoes'])}</p>")

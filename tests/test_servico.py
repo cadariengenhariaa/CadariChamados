@@ -17,6 +17,19 @@ class TestServico(unittest.TestCase):
         self.assertEqual((p["UserId"], p["StatusId"], p["FollowerUsers"]), (2, 11585, [1, 10]))
         self.assertEqual(p["StartDate"], "2026-10-20T08:00:00")
 
+    def test_chamado_de_formulario_leva_respostas_por_etapa(self):
+        from chamados import formularios
+        from chamados.formularios import relatar_problema
+        respostas = {"tipo": relatar_problema.PROGRAMA, "sistema": "Revit", "resumo": "Erro",
+                     "passos": ["Abri o arquivo", "Cliquei em Sincronizar"]}
+        chamado = {"protocolo": "C010", "nome_solicitante": "Ana", "software": "Suporte TI",
+                   "ferramenta": "Relato de problema", "descricao": "texto corrido",
+                   "respostas": formularios.serializar(relatar_problema.FORMULARIO, respostas)}
+        html = servico.descricao_html(chamado)
+        self.assertIn("<u>Como acontece</u>", html)
+        self.assertIn("1. Abri o arquivo<br>2. Cliquei em Sincronizar", html)
+        self.assertNotIn("texto corrido", html)
+
     def test_urgencia_vira_priority_no_payload(self):
         chamado = {"protocolo": "C101", "tema": "T", "nome_solicitante": "Ana", "responsavel": "Beto",
                    "urgencia": "Urgente"}
