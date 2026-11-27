@@ -19,4 +19,4 @@ Ponto de entrada: __main__.py (python -m chamados).
 Visão geral: docs/arquitetura.md
 """
 
-__version__ = "2.5.0"
+__version__ = "2.6.0"
