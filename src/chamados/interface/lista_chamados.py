@@ -73,50 +73,68 @@ class TelaChamados(customtkinter.CTkFrame):
         self._montar_detalhe()
 
     def _montar_detalhe(self):
+        """
+        Painel de detalhes agrupado: o chamado (título, resumo, descrição e imagem) em cima e a
+        triagem embaixo, com Designado por e Responsável na mesma linha e Data, Status e Urgência
+        em outra. Na janela maximizada tudo aparece sem rolar.
+        """
         d = self.detalhe
+        d.grid_columnconfigure(0, weight=1)
         self.titulo = tema.TituloSecao(d, "Selecione um chamado", fundo="painel")
-        self.titulo.grid(row=0, column=0, sticky="ew", padx=16, pady=(16, 8))
+        self.titulo.grid(row=0, column=0, sticky="w", padx=16, pady=(14, 6))
         self.resumo = tema.rotulo(d, "Escolha um chamado na lista para ver os detalhes.", 10, "texto",
                                   wraplength=460)
         self.resumo.grid(row=1, column=0, sticky="ew", padx=16)
-        self.texto_desc = tema.caixa_texto(d, 110)
-        self.texto_desc.grid(row=2, column=0, sticky="ew", padx=16, pady=(8, 0))
+        self.texto_desc = tema.caixa_texto(d, 80)
+        self.texto_desc.grid(row=2, column=0, sticky="ew", padx=16, pady=(6, 0))
         self.imagem = customtkinter.CTkLabel(d, text="", cursor="hand2")
-        self.imagem.grid(row=3, column=0, sticky="w", padx=16, pady=(8, 0))
+        self.imagem.grid(row=3, column=0, sticky="w", padx=16, pady=(6, 0))
         self.imagem.bind("<Button-1>", lambda e: self._abrir_imagem())
+        self.imagem.grid_remove()
 
-        self.designado = self._lista(d, 4, "Designado por")
-        self.responsavel = self._lista(d, 6, "Responsável")
-        tema.rotulo(d, "Data de entrega").grid(row=8, column=0, sticky="w", padx=16, pady=(10, 2))
-        self.entrega = seletor_data(d)
-        self.entrega.grid(row=9, column=0, sticky="w", padx=16)
-        linha = customtkinter.CTkFrame(d, fg_color="transparent")  # status e urgência lado a lado
-        linha.grid(row=10, column=0, rowspan=2, sticky="ew", padx=16)
-        linha.grid_columnconfigure((0, 1), weight=1, uniform="par")
-        tema.rotulo(linha, "Status").grid(row=0, column=0, sticky="w", pady=(10, 2))
-        self.status = tema.lista(linha, self.app.status_nomes, state="readonly")
-        self.status.grid(row=1, column=0, sticky="ew", padx=(0, 6))
-        tema.rotulo(linha, "Urgência").grid(row=0, column=1, sticky="w", padx=(6, 0), pady=(10, 2))
-        self.urgencia = tema.lista(linha, list(carregar_config_flowup()["prioridades"]), state="readonly")
-        self.urgencia.grid(row=1, column=1, sticky="ew", padx=(6, 0))
-        tema.rotulo(d, "Observações da triagem").grid(row=12, column=0, sticky="w", padx=16, pady=(10, 2))
-        self.obs = tema.caixa_texto(d, 90)
-        self.obs.grid(row=13, column=0, sticky="ew", padx=16)
+        # Quem: designado por e responsável lado a lado
+        quem = self._linha(d, 4, 2)
+        self.designado = self._lista(quem, 0, "Designado por")
+        self.responsavel = self._lista(quem, 1, "Responsável")
+
+        # Quando e como: data de entrega, status e urgência lado a lado
+        quando = self._linha(d, 5, 3)
+        quando.grid_columnconfigure(0, weight=0)
+        tema.rotulo(quando, "Data de entrega").grid(row=0, column=0, sticky="w", pady=(8, 2))
+        self.entrega = seletor_data(quando)
+        self.entrega.grid(row=1, column=0, sticky="w")
+        self.status = self._lista(quando, 1, "Status", self.app.status_nomes)
+        self.urgencia = self._lista(quando, 2, "Urgência", list(carregar_config_flowup()["prioridades"]))
+
+        tema.rotulo(d, "Observações da triagem").grid(row=6, column=0, sticky="w", padx=16, pady=(8, 2))
+        self.obs = tema.caixa_texto(d, 64)
+        self.obs.grid(row=7, column=0, sticky="ew", padx=16)
         self.info_flowup = tema.rotulo(d, "", 9)
-        self.info_flowup.grid(row=14, column=0, sticky="w", padx=16, pady=(8, 0))
+        self.info_flowup.grid(row=8, column=0, sticky="w", padx=16, pady=(6, 0))
 
         acoes = customtkinter.CTkFrame(d, fg_color="transparent")
-        acoes.grid(row=15, column=0, sticky="ew", padx=16, pady=(12, 16))
+        acoes.grid(row=9, column=0, sticky="ew", padx=16, pady=(10, 14))
         self.b_salvar = tema.botao(acoes, "Salvar", self.salvar, width=110)
         self.b_salvar.pack(side="left")
         self.b_excluir = tema.botao(acoes, "Excluir", self.excluir, tipo="perigo", width=100)
         self.b_excluir.pack(side="right")
         self._habilitar(False)
 
-    def _lista(self, pai, linha, texto):
-        tema.rotulo(pai, texto).grid(row=linha, column=0, sticky="w", padx=16, pady=(10, 2))
-        w = tema.lista(pai, [], state="readonly")
-        w.grid(row=linha + 1, column=0, sticky="ew", padx=16)
+    @staticmethod
+    def _linha(pai, linha, colunas):
+        """Linha do painel com colunas de mesma largura, para campos que andam juntos."""
+        quadro = customtkinter.CTkFrame(pai, fg_color="transparent")
+        quadro.grid(row=linha, column=0, sticky="ew", padx=16)
+        quadro.grid_columnconfigure(tuple(range(colunas)), weight=1, uniform=f"linha{linha}")
+        return quadro
+
+    @staticmethod
+    def _lista(pai, coluna, texto, valores=None):
+        """Lista com rótulo em cima, na coluna indicada da linha."""
+        espaco = (12, 0) if coluna else (0, 0)
+        tema.rotulo(pai, texto).grid(row=0, column=coluna, sticky="w", padx=espaco, pady=(8, 2))
+        w = tema.lista(pai, valores or [], state="readonly")
+        w.grid(row=1, column=coluna, sticky="ew", padx=espaco)
         return w
 
     # --- dados ---
@@ -200,12 +218,14 @@ class TelaChamados(customtkinter.CTkFrame):
             try:
                 from PIL import Image
                 im = Image.open(self.caminho_imagem)
-                im.thumbnail((420, 220))
+                im.thumbnail((420, 120))
                 self.imagem.configure(image=customtkinter.CTkImage(im, size=im.size), text="")
+                self.imagem.grid()
                 return
             except Exception as e:
                 logging.error("Erro ao abrir imagem: %s", e)
         self.imagem.configure(image=None, text="")
+        self.imagem.grid_remove()  # sem imagem, a linha não ocupa espaço
 
     def _abrir_imagem(self):
         if getattr(self, "caminho_imagem", None) and os.path.isfile(self.caminho_imagem) and hasattr(os, "startfile"):
@@ -223,6 +243,7 @@ class TelaChamados(customtkinter.CTkFrame):
         self.obs.delete("1.0", "end")
         self.info_flowup.configure(text="")
         self.imagem.configure(image=None, text="")
+        self.imagem.grid_remove()
         self._habilitar(False)
         self.b_excluir.configure(state="disabled")
 
