@@ -2,6 +2,15 @@
 
 Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma entrada aqui e o mesmo número em `__version__` no `src/chamados/__init__.py`.
 
+## 2.6.0 (em desenvolvimento)
+
+### Alterado
+- Novo chamado sem rolagem (tarefa S04): Categoria e Assunto na mesma linha, a descrição ocupa a altura que sobra e **Registrar chamado** e **Limpar** ficam logo abaixo do encaminhamento.
+- Painel de detalhes do chamado agrupado: Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência em outra. A linha da imagem só aparece quando o chamado tem anexo.
+
+### Removido
+- Campo **Observações da triagem** do novo chamado. As observações continuam nos detalhes do chamado, na aba Chamados.
+
 ## 2.5.0 (novembro de 2026)
 
 ### Adicionado
