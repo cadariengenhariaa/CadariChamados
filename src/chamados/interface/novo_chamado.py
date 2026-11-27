@@ -1,4 +1,4 @@
-"""Aba "Novo chamado": abertura e encaminhamento na mesma tela (cria a tarefa no FlowUp)."""
+"""Aba "Novo chamado": abertura e encaminhamento na mesma tela, sem rolagem (cria a tarefa no FlowUp)."""
 
 import logging
 import os
@@ -16,79 +16,92 @@ from chamados.interface import dialogos, tema
 from chamados.interface.comum import SEM_RESPONSAVEL, seletor_data
 
 
-class TelaNovoChamado(customtkinter.CTkScrollableFrame):
+class TelaNovoChamado(customtkinter.CTkFrame):
+    """
+    Abertura e encaminhamento lado a lado, sem rolagem: tudo cabe na janela mínima (1180 x 700).
+
+    Colunas: Solicitação (quem pede e o quê) e Encaminhamento (para quem e quando).
+    Campos curtos relacionados dividem a linha (Categoria e Assunto; Data, Status e Urgência)
+    e as caixas de texto ocupam a altura que sobra.
+    """
+
     def __init__(self, master, app):
-        super().__init__(master, fg_color=tema.COR["fundo"])
+        super().__init__(master, fg_color=tema.COR["fundo"], corner_radius=0)
         self.app = app
         self.caminho_anexo = None
         self.grid_columnconfigure((0, 1), weight=1, uniform="col")
+        self.grid_rowconfigure(0, weight=1)
 
         # --- Solicitação ---
         esq = customtkinter.CTkFrame(self, fg_color="transparent")
-        esq.grid(row=0, column=0, sticky="nsew", padx=(32, 16), pady=(24, 8))
-        esq.grid_columnconfigure(0, weight=1)
+        esq.grid(row=0, column=0, sticky="nsew", padx=(32, 16), pady=(20, 8))
+        esq.grid_columnconfigure((0, 1), weight=1, uniform="esq")
         self.titulos = [tema.TituloSecao(esq, "Solicitação")]
-        self.titulos[0].grid(row=0, column=0, sticky="ew", pady=(0, 14))
+        self.titulos[0].grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
 
-        self.solicitante = self._campo_lista(esq, 1, "Solicitante", [])
-        self.software = self._campo_lista(esq, 3, "Categoria", list(FERRAMENTAS), self._trocar_software)
-        self.ferramenta = self._campo_lista(esq, 5, "Assunto", FERRAMENTAS["Revit"])
-        tema.rotulo(esq, "Tema").grid(row=7, column=0, sticky="w", pady=(10, 2))
-        self.tema = tema.campo(esq, placeholder_text="Resumo do problema em poucas palavras")
-        self.tema.grid(row=8, column=0, sticky="ew")
-        tema.rotulo(esq, "Descrição").grid(row=9, column=0, sticky="w", pady=(10, 2))
-        self.descricao = tema.caixa_texto(esq, 150)
-        self.descricao.grid(row=10, column=0, sticky="ew")
+        self.solicitante = self._campo_lista(esq, 1, 0, "Solicitante", [], colunas=2)
+        self.software = self._campo_lista(esq, 3, 0, "Categoria", list(FERRAMENTAS), self._trocar_software)
+        self.ferramenta = self._campo_lista(esq, 3, 1, "Assunto", FERRAMENTAS["Revit"])
+        tema.rotulo(esq, "Tema").grid(row=5, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        self.tema = tema.campo(esq, placeholder_text="Resumo do pedido em poucas palavras")
+        self.tema.grid(row=6, column=0, columnspan=2, sticky="ew")
+        tema.rotulo(esq, "Descrição").grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 2))
+        self.descricao = tema.caixa_texto(esq, 90)
+        self.descricao.grid(row=8, column=0, columnspan=2, sticky="nsew")
+        esq.grid_rowconfigure(8, weight=1)
         linha_anexo = customtkinter.CTkFrame(esq, fg_color="transparent")
-        linha_anexo.grid(row=11, column=0, sticky="ew", pady=(12, 0))
+        linha_anexo.grid(row=9, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         tema.botao(linha_anexo, "Anexar imagem", self._anexar, tipo="secundario", width=170).pack(side="left")
         self.rotulo_anexo = tema.rotulo(linha_anexo, "Nenhuma imagem (opcional)", 9)
         self.rotulo_anexo.pack(side="left", padx=12)
 
         # --- Encaminhamento ---
         dir_ = customtkinter.CTkFrame(self, fg_color="transparent")
-        dir_.grid(row=0, column=1, sticky="nsew", padx=(16, 32), pady=(24, 8))
+        dir_.grid(row=0, column=1, sticky="nsew", padx=(16, 32), pady=(20, 8))
         dir_.grid_columnconfigure(0, weight=1)
         self.titulos.append(tema.TituloSecao(dir_, "Encaminhamento"))
-        self.titulos[1].grid(row=0, column=0, sticky="ew", pady=(0, 14))
-        self.responsavel = self._campo_lista(dir_, 1, "Responsável", [SEM_RESPONSAVEL])
+        self.titulos[1].grid(row=0, column=0, sticky="w", pady=(0, 10))
+        self.responsavel = self._campo_lista(dir_, 1, 0, "Responsável", [SEM_RESPONSAVEL])
         # Data de entrega, status e urgência na mesma linha
         linha = customtkinter.CTkFrame(dir_, fg_color="transparent")
         linha.grid(row=3, column=0, sticky="ew")
-        linha.grid_columnconfigure(1, weight=1)
-        linha.grid_columnconfigure(2, weight=1)
-        tema.rotulo(linha, "Data de entrega").grid(row=0, column=0, sticky="w", pady=(10, 2))
+        linha.grid_columnconfigure((1, 2), weight=1)
+        tema.rotulo(linha, "Data de entrega").grid(row=0, column=0, sticky="w", pady=(8, 2))
         self.entrega = seletor_data(linha)
         self.entrega.grid(row=1, column=0, sticky="w")
         self.urgencias = list(carregar_config_flowup()["prioridades"])
         self.status = self._campo_na_linha(linha, 1, "Status inicial", app.status_nomes)
         self.urgencia = self._campo_na_linha(linha, 2, "Urgência", self.urgencias, URGENCIA_PADRAO)
-        tema.rotulo(dir_, "Observações da triagem (opcional)").grid(row=7, column=0, sticky="w", pady=(10, 2))
-        self.observacoes = tema.caixa_texto(dir_, 112)
-        self.observacoes.grid(row=8, column=0, sticky="ew")
+        tema.rotulo(dir_, "Observações da triagem (opcional)").grid(row=4, column=0, sticky="w", pady=(8, 2))
+        self.observacoes = tema.caixa_texto(dir_, 70)
+        self.observacoes.grid(row=5, column=0, sticky="nsew")
+        dir_.grid_rowconfigure(5, weight=1)
         tema.rotulo(dir_, "Com um responsável escolhido, a tarefa é criada no FlowUp ao registrar, já com a "
                           "descrição do chamado. Sem responsável, o chamado fica aguardando triagem.", 9,
-                    wraplength=480).grid(row=9, column=0, sticky="w", pady=(12, 0))
+                    wraplength=480).grid(row=6, column=0, sticky="w", pady=(8, 0))
 
-        # --- Ações ---
-        acoes = customtkinter.CTkFrame(self, fg_color="transparent")
-        acoes.grid(row=1, column=0, columnspan=2, sticky="ew", padx=32, pady=(18, 24))
+        # --- Ações: ficam no fim do encaminhamento, a última coisa preenchida ---
+        acoes = customtkinter.CTkFrame(dir_, fg_color="transparent")
+        acoes.grid(row=7, column=0, sticky="ew", pady=(10, 0))
         tema.botao(acoes, "Registrar chamado", self.registrar, width=220).pack(side="left")
         tema.botao(acoes, "Limpar", self.limpar, tipo="secundario", width=120).pack(side="left", padx=12)
         self.mensagem = tema.rotulo(acoes, "", 10)
         self.mensagem.pack(side="left", padx=8)
 
-    def _campo_lista(self, pai, linha, texto, valores, comando=None):
-        tema.rotulo(pai, texto).grid(row=linha, column=0, sticky="w", pady=(10, 2))
+    def _campo_lista(self, pai, linha, coluna, texto, valores, comando=None, colunas=1):
+        """Lista com rótulo em cima. Na segunda coluna, ganha um espaço à esquerda."""
+        espaco = (12, 0) if coluna else (0, 0)
+        tema.rotulo(pai, texto).grid(row=linha, column=coluna, columnspan=colunas, sticky="w", padx=espaco,
+                                     pady=(8, 2))
         widget = tema.lista(pai, valores, command=comando, state="readonly")
-        widget.grid(row=linha + 1, column=0, sticky="ew")
+        widget.grid(row=linha + 1, column=coluna, columnspan=colunas, sticky="ew", padx=espaco)
         if valores:
             widget.set(valores[0])
         return widget
 
     def _campo_na_linha(self, linha, coluna, texto, valores, inicial=None):
         """Lista com rótulo, para ficar ao lado de outros campos na mesma linha."""
-        tema.rotulo(linha, texto).grid(row=0, column=coluna, sticky="w", padx=(16, 0), pady=(10, 2))
+        tema.rotulo(linha, texto).grid(row=0, column=coluna, sticky="w", padx=(16, 0), pady=(8, 2))
         widget = tema.lista(linha, valores, state="readonly")
         widget.grid(row=1, column=coluna, sticky="ew", padx=(16, 0))
         if valores:
