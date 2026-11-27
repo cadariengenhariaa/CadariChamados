@@ -22,7 +22,8 @@ class TelaNovoChamado(customtkinter.CTkFrame):
 
     Colunas: Solicitação (quem pede e o quê) e Encaminhamento (para quem e quando).
     Campos curtos relacionados dividem a linha (Categoria e Assunto; Data, Status e Urgência)
-    e as caixas de texto ocupam a altura que sobra.
+    e a descrição ocupa a altura que sobra. As observações da triagem ficam só nos detalhes
+    do chamado (aba Chamados).
     """
 
     def __init__(self, master, app):
@@ -72,17 +73,13 @@ class TelaNovoChamado(customtkinter.CTkFrame):
         self.urgencias = list(carregar_config_flowup()["prioridades"])
         self.status = self._campo_na_linha(linha, 1, "Status inicial", app.status_nomes)
         self.urgencia = self._campo_na_linha(linha, 2, "Urgência", self.urgencias, URGENCIA_PADRAO)
-        tema.rotulo(dir_, "Observações da triagem (opcional)").grid(row=4, column=0, sticky="w", pady=(8, 2))
-        self.observacoes = tema.caixa_texto(dir_, 70)
-        self.observacoes.grid(row=5, column=0, sticky="nsew")
-        dir_.grid_rowconfigure(5, weight=1)
         tema.rotulo(dir_, "Com um responsável escolhido, a tarefa é criada no FlowUp ao registrar, já com a "
                           "descrição do chamado. Sem responsável, o chamado fica aguardando triagem.", 9,
-                    wraplength=480).grid(row=6, column=0, sticky="w", pady=(8, 0))
+                    wraplength=480).grid(row=4, column=0, sticky="w", pady=(10, 0))
 
-        # --- Ações: ficam no fim do encaminhamento, a última coisa preenchida ---
+        # --- Ações: logo abaixo do encaminhamento, a última coisa preenchida ---
         acoes = customtkinter.CTkFrame(dir_, fg_color="transparent")
-        acoes.grid(row=7, column=0, sticky="ew", pady=(10, 0))
+        acoes.grid(row=5, column=0, sticky="ew", pady=(12, 0))
         tema.botao(acoes, "Registrar chamado", self.registrar, width=220).pack(side="left")
         tema.botao(acoes, "Limpar", self.limpar, tipo="secundario", width=120).pack(side="left", padx=12)
         self.mensagem = tema.rotulo(acoes, "", 10)
@@ -129,7 +126,6 @@ class TelaNovoChamado(customtkinter.CTkFrame):
     def limpar(self):
         self.tema.delete(0, "end")
         self.descricao.delete("1.0", "end")
-        self.observacoes.delete("1.0", "end")
         self.responsavel.set(SEM_RESPONSAVEL)
         self.status.set(self.app.status_nomes[0])
         self.urgencia.set(URGENCIA_PADRAO if URGENCIA_PADRAO in self.urgencias else self.urgencias[0])
@@ -170,8 +166,7 @@ class TelaNovoChamado(customtkinter.CTkFrame):
         texto = f"Chamado {protocolo} registrado."
         if responsavel:
             entrega = self.entrega.get_date().strftime("%Y-%m-%d")
-            atualizar_chamado_db(protocolo, nome, responsavel, entrega, self.status.get(),
-                                 self.observacoes.get("1.0", "end-1c").strip(), usuario_atual())
+            atualizar_chamado_db(protocolo, nome, responsavel, entrega, self.status.get(), "", usuario_atual())
             try:
                 texto += " " + sincronizar_tarefa(protocolo, self.app.nomes_map)
             except ErroIntegracao as e:
