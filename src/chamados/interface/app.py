@@ -31,9 +31,14 @@ from chamados.interface.comum import CALENDARIOS, chave_ordenacao
 from chamados.interface.escolha import TelaEscolha
 from chamados.interface.formulario import TelaFormulario
 from chamados.interface.janela_verificacao import JanelaVerificacao
+from chamados.interface.rolagem import AreaRolavel
 from chamados.interface.lista_chamados import TelaChamados
 from chamados.interface.novo_chamado import TelaNovoChamado
 
+
+LARGURA_BASE = 1150   # largura (a 100%) para a qual as telas foram desenhadas; limita o zoom
+ALTURA_TOPO = 60
+TEXTO_ZOOM = "Zoom {}%  (Ctrl 0 volta a 100%)"
 
 class App(customtkinter.CTk):
     def __init__(self):
@@ -159,17 +164,17 @@ class App(customtkinter.CTk):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(2, weight=1)
 
-        topo = customtkinter.CTkFrame(self, fg_color=tema.COR["topo"], corner_radius=0, height=72)
+        topo = customtkinter.CTkFrame(self, fg_color=tema.COR["topo"], corner_radius=0, height=ALTURA_TOPO)
         topo.grid(row=0, column=0, sticky="ew")
         topo.pack_propagate(False)
         # Marca do programa (o nome já está nela, por isso não há mais o texto ao lado)
-        customtkinter.CTkLabel(topo, text="", image=tema.imagem("marca_chamados_negativa.png", 38)).pack(
+        customtkinter.CTkLabel(topo, text="", image=tema.imagem("marca_chamados_negativa.png", 32)).pack(
             side="left", padx=(28, 24))
         customtkinter.CTkFrame(topo, width=1, fg_color=tema.COR["topo_ativo"]).pack(side="left", fill="y", pady=16)
 
         self.abas = {}
         for nome in ("Novo chamado", "Chamados"):
-            b = customtkinter.CTkButton(topo, text=nome, width=150, height=72, corner_radius=0,
+            b = customtkinter.CTkButton(topo, text=nome, width=140, height=ALTURA_TOPO, corner_radius=0,
                                         fg_color="transparent", hover_color=tema.COR["topo_ativo"], text_color=tema.CINZA,
                                         font=tema.fonte(12, "bold"), command=lambda n=nome: self.mostrar_tela(n))
             b.pack(side="left")
@@ -185,12 +190,6 @@ class App(customtkinter.CTk):
                                 fg_color="transparent", hover_color=tema.COR["topo_ativo"], border_width=1,
                                 border_color="#8FA9B3", text_color=tema.CINZA, font=tema.fonte(10, "bold"),
                                 command=self.verificar_computador).pack(side="right", padx=(8, 0))
-        self.rotulo_zoom = customtkinter.CTkLabel(topo, text="", text_color="#8FA9B3", font=tema.fonte(10))
-        self.rotulo_zoom.pack(side="right", padx=8)
-        if tema.escala != 1.0:
-            self.rotulo_zoom.configure(text=f"Zoom {round(tema.escala * 100)}%")
-        customtkinter.CTkLabel(topo, text=usuario_atual(), text_color="#8FA9B3",
-                               font=tema.fonte(10)).pack(side="right", padx=8)
 
         self.marcador = customtkinter.CTkFrame(self, height=3, fg_color=tema.DOURADO, corner_radius=0)
         self.marcador.grid(row=1, column=0, sticky="ew")
@@ -202,8 +201,10 @@ class App(customtkinter.CTk):
                                               "chamados reais", text_color=tema.BRANCO,
                                    font=tema.fonte(10, "bold")).pack(pady=2)
 
-        corpo = customtkinter.CTkFrame(self, fg_color=tema.COR["fundo"], corner_radius=0)
-        corpo.grid(row=2, column=0, sticky="nsew")
+        # As telas ficam numa área que ganha rolagem só quando não cabem (zoom alto ou janela pequena)
+        self.area = AreaRolavel(self, fg_color=tema.COR["fundo"])
+        self.area.grid(row=2, column=0, sticky="nsew")
+        corpo = self.area.interior
         corpo.grid_columnconfigure(0, weight=1)
         corpo.grid_rowconfigure(0, weight=1)
         tema.estilizar_ttk(self)
@@ -218,6 +219,12 @@ class App(customtkinter.CTk):
         barra.grid(row=3, column=0, sticky="ew")
         self.aviso = tema.rotulo(barra, "", 9)
         self.aviso.pack(side="left", padx=32, pady=4)
+        # Usuário e zoom ficam na barra de baixo: no topo eles espremiam as abas com o zoom alto
+        tema.rotulo(barra, usuario_atual(), 9).pack(side="right", padx=(8, 32))
+        self.rotulo_zoom = tema.rotulo(barra, "", 9)
+        self.rotulo_zoom.pack(side="right", padx=8)
+        if tema.escala != 1.0:
+            self.rotulo_zoom.configure(text=TEXTO_ZOOM.format(round(tema.escala * 100)))
         self.rodape = tema.Rodape(self)
         self.rodape.grid(row=4, column=0, sticky="ew")
 
@@ -256,6 +263,9 @@ class App(customtkinter.CTk):
             if tela is not mostrar:
                 tela.grid_remove()
         mostrar.grid(row=0, column=0, sticky="nsew")
+        if getattr(self, "_tela_visivel", None) is not mostrar:
+            self._tela_visivel = mostrar
+            self.area.topo()
         for n, b in self.abas.items():
             b.configure(fg_color=tema.COR["topo_ativo"] if n == nome else "transparent",
                         text_color=tema.BRANCO if n == nome else tema.CINZA)
@@ -309,10 +319,27 @@ class App(customtkinter.CTk):
             if entrada.winfo_exists():
                 tema.ajustar_calendario(entrada)
         self.rodape.desenhar()
+        self.area.colorir()
         self.tela_chamados.recarregar()
+
+    def zoom_maximo(self):
+        """
+        Maior zoom em que as telas ainda cabem na largura da janela (elas foram desenhadas para
+        LARGURA_BASE a 100%). Acima disso os campos ficariam espremidos e cortados; para ir além,
+        basta maximizar a janela.
+        """
+        dpi = tema.fator() / tema.escala
+        cabe = self.winfo_width() / (dpi * LARGURA_BASE)
+        return max(1.0, min(tema.ZOOM_MAX, int(cabe * 10 + 1e-6) / 10))
 
     def zoom(self, passo):
         novo = 1.0 if passo is None else round(min(tema.ZOOM_MAX, max(tema.ZOOM_MIN, tema.escala + passo)), 1)
+        if passo and passo > 0 and novo > self.zoom_maximo():
+            novo = max(tema.escala, self.zoom_maximo())
+            if novo == tema.escala:
+                self.avisar(f"Zoom máximo para o tamanho da janela ({round(novo * 100)}%). "
+                            "Maximize a janela para aumentar mais.")
+                return "break"
         if novo != tema.escala:
             tema.escala = novo
             customtkinter.set_widget_scaling(novo)
@@ -321,7 +348,7 @@ class App(customtkinter.CTk):
             # O CustomTkinter reexibe a tela escondida ao mudar a escala; recoloca só a aba ativa.
             self.mostrar_tela(self.aba_ativa)
             self.after(100, lambda: self.mostrar_tela(self.aba_ativa))
-            self.rotulo_zoom.configure(text="" if novo == 1.0 else f"Zoom {round(novo * 100)}%")
+            self.rotulo_zoom.configure(text="" if novo == 1.0 else TEXTO_ZOOM.format(round(novo * 100)))
         return "break"
 
     def report_callback_exception(self, exc, val, tb):

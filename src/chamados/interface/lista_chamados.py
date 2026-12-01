@@ -27,43 +27,49 @@ class TelaChamados(customtkinter.CTkFrame):
         self.atual = None
         self.dados = []
         self.grid_columnconfigure(0, weight=3)
-        self.grid_columnconfigure(1, weight=2, minsize=460)
+        self.grid_columnconfigure(1, weight=2)
         self.grid_rowconfigure(1, weight=1)
 
         # --- Filtros ---
+        # Em grade: com zoom alto ou janela estreita os filtros encolhem e o Exportar CSV continua visível
         filtros = customtkinter.CTkFrame(self, fg_color=tema.COR["painel"], corner_radius=0)
         filtros.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self.busca = tema.campo(filtros, placeholder_text="Protocolo ou tema", width=200)
-        self.busca.pack(side="left", padx=(32, 8), pady=12)
+        filtros.grid_columnconfigure((0, 1, 2, 3), weight=1)
+        filtros.grid_columnconfigure(5, weight=3)
+        self.busca = tema.campo(filtros, placeholder_text="Protocolo ou tema", width=170)
+        self.busca.grid(row=0, column=0, sticky="ew", padx=(32, 8), pady=12)
         self.busca.bind("<Return>", lambda e: self.recarregar())
-        self.f_status = tema.lista(filtros, ["Todos os status"] + app.status_nomes, width=190, state="readonly")
+        self.f_status = tema.lista(filtros, ["Todos os status"] + app.status_nomes, width=160, state="readonly")
         self.f_status.set("Todos os status")
-        self.f_status.pack(side="left", padx=8)
-        self.f_software = tema.lista(filtros, ["Todas as categorias"] + list(FERRAMENTAS), width=170, state="readonly")
+        self.f_status.grid(row=0, column=1, sticky="ew", padx=8)
+        self.f_software = tema.lista(filtros, ["Todas as categorias"] + list(FERRAMENTAS), width=160, state="readonly")
         self.f_software.set("Todas as categorias")
-        self.f_software.pack(side="left", padx=8)
-        self.f_pessoa = tema.lista(filtros, ["Todas as pessoas"], width=200, state="readonly")
+        self.f_software.grid(row=0, column=2, sticky="ew", padx=8)
+        self.f_pessoa = tema.lista(filtros, ["Todas as pessoas"], width=160, state="readonly")
         self.f_pessoa.set("Todas as pessoas")
-        self.f_pessoa.pack(side="left", padx=8)
-        tema.botao(filtros, "Filtrar", self.recarregar, width=100).pack(side="left", padx=8)
-        tema.botao(filtros, "Exportar CSV", self.exportar, tipo="secundario", width=140).pack(side="right", padx=32)
+        self.f_pessoa.grid(row=0, column=3, sticky="ew", padx=8)
+        tema.botao(filtros, "Filtrar", self.recarregar, width=90).grid(row=0, column=4, padx=8)
+        tema.botao(filtros, "Exportar CSV", self.exportar, tipo="secundario", width=130).grid(row=0, column=6,
+                                                                                            padx=(8, 32))
 
         # --- Lista ---
-        caixa = customtkinter.CTkFrame(self, fg_color="transparent")
+        caixa = customtkinter.CTkFrame(self, fg_color="transparent", width=600)
         caixa.grid(row=1, column=0, sticky="nsew", padx=(32, 12), pady=16)
+        caixa.grid_propagate(False)  # a largura vem da janela, não da soma das colunas da tabela
         caixa.grid_rowconfigure(0, weight=1)
         caixa.grid_columnconfigure(0, weight=1)
         self.tabela = ttk.Treeview(caixa, columns=[c[0] for c in self.COLUNAS], show="headings",
                                    style="Cadari.Treeview", selectmode="browse")
         for chave, titulo, largura in self.COLUNAS:
             self.tabela.heading(chave, text=titulo, anchor="w")
-            self.tabela.column(chave, width=largura, anchor="w", stretch=chave == "tema")
+            self.tabela.column(chave, width=largura, anchor="w", stretch=True)
         rolagem = ttk.Scrollbar(caixa, orient="vertical", command=self.tabela.yview,
                                 style="Cadari.Vertical.TScrollbar")
         self.tabela.configure(yscrollcommand=rolagem.set)
         self.tabela.grid(row=0, column=0, sticky="nsew")
         rolagem.grid(row=0, column=1, sticky="ns")
         self.tabela.bind("<<TreeviewSelect>>", self._selecionar)
+        self.tabela.bind("<Configure>", lambda e: self._colunas_visiveis(e.width))
         self.contagem = tema.rotulo(caixa, "", 9)
         self.contagem.grid(row=1, column=0, sticky="w", pady=(6, 0))
 
@@ -166,7 +172,37 @@ class TelaChamados(customtkinter.CTkFrame):
             resultado.append(c)
         return resultado
 
+    # Com pouco espaço (zoom alto ou janela estreita) as colunas menos importantes saem, nesta ordem
+    PRIORIDADE = ("protocolo", "tema", "status", "responsavel", "data_hora", "nome_solicitante")
+
+    def _colunas_visiveis(self, largura):
+        """Mostra só as colunas que cabem inteiras, em vez de cortar os títulos."""
+        espaco = largura / tema.fator()
+        larguras = {c: w for c, _, w in self.COLUNAS}
+        cabem, total = set(), 0
+        for chave in self.PRIORIDADE:
+            total += larguras[chave]
+            if total > espaco and len(cabem) >= 2:
+                break
+            cabem.add(chave)
+        mostrar = [c for c, _, _ in self.COLUNAS if c in cabem]
+        if mostrar != getattr(self, "_mostrando", None):
+            self._mostrando = mostrar
+            self.tabela.configure(displaycolumns=mostrar)
+
+    def ajustar_escala(self):
+        """
+        Larguras que o CustomTkinter não aumenta com o zoom: colunas da tabela e largura mínima do
+        painel de detalhes. Sem isso, com zoom alto os títulos das colunas se sobrepõem e Status e
+        Urgência ficam espremidos.
+        """
+        f = tema.fator()
+        for chave, _, largura in self.COLUNAS:
+            self.tabela.column(chave, width=round(largura * f), minwidth=round(50 * f))
+        self.grid_columnconfigure(1, minsize=round(420 * f))
+
     def recarregar(self, manter=None):
+        self.ajustar_escala()
         manter = manter or (self.atual or {}).get("protocolo")
         self.dados = self._filtrados()
         self.tabela.delete(*self.tabela.get_children())
