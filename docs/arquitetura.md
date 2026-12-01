@@ -53,26 +53,24 @@ A regra de dependência é de cima para baixo: a interface usa o núcleo (`servi
 
 ## Telas
 
-> A partir da versão 2.1 as telas abaixo ficam numa janela só: a aba "Novo chamado" junta a abertura e o encaminhamento, e a aba "Chamados" junta a lista e o acompanhamento (com o botão Excluir). As regras descritas continuam valendo.
+Uma janela só, com duas abas. Antes dela aparecem a tela de abertura do PyInstaller (`assets/tela_abertura.png`, enquanto o exe se descompacta) e a tela de carregamento do programa, que verifica o computador e lê o banco e a lista da equipe. Se a rede não responder, a janela abre mesmo assim e mostra o problema.
 
-### Tela inicial
-Botões "1 - Abrir Chamado", "2 - Acompanhar Chamado" e "3 - Ver Todos os Chamados", e a chave de modo escuro. A versão aparece na barra de título, por exemplo `Sistema de Chamados (v2.0.0)`.
+### Novo chamado (`interface/novo_chamado.py`)
+Duas colunas, sem rolagem na janela mínima (1180 x 700):
 
-Antes dela aparecem duas telas de carregamento: a do PyInstaller (imagem `assets/tela_abertura.png`, enquanto o exe se descompacta) e a do próprio programa, com frases aleatórias, enquanto o banco e a lista da equipe são lidos da rede. Se a rede não responder, a tela inicial abre mesmo assim e mostra o erro.
+| Coluna | Campos, na ordem de preenchimento |
+|---|---|
+| Solicitação | Solicitante; Categoria e Assunto (mesma linha); Tema; Descrição (ocupa a altura que sobra); Anexar imagem |
+| Encaminhamento | Responsável; Data de entrega, Status inicial e Urgência (mesma linha); **Registrar chamado** e **Limpar** |
 
-### Abrir Chamado (`AbrirChamadoWindow`)
-- Campos obrigatórios: nome, software e tema. Ferramenta, descrição e imagem são opcionais.
+- Obrigatórios: solicitante e tema. Com responsável, a tarefa é criada no FlowUp ao registrar; sem responsável, o chamado aguarda a triagem.
 - As categorias e os assuntos estão em `src/chamados/categorias.py` (ver [configuracao.md](configuracao.md#categorias-e-assuntos-do-formulário)).
 - A imagem anexada é copiada para `saida\anexos\` na pasta de dados com o nome `<protocolo>_<nome original>`. No banco fica o caminho relativo (`anexos\C034_print.png`).
 
-### Acompanhar Chamado (`AcompanharChamadoWindow`)
-- Busca pelo protocolo e mostra o resumo, a imagem (clique abre no visualizador do Windows) e os campos de triagem: designado por, responsável, data de entrega, status e observações.
-- **Designar Chamado** fica ativo enquanto o chamado não tem responsável; depois disso o ativo é **Salvar Modificações**. Os dois executam a mesma rotina (`salvar_alteracoes`).
-- **Fechar Chamado** só fica ativo com status Solucionado ou Não solucionado.
+### Chamados (`interface/lista_chamados.py`)
+- Filtros por texto (protocolo ou tema), status, categoria e pessoa, e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
+- Painel de detalhes: título, resumo, descrição e miniatura da imagem (clique abre no visualizador do Windows; a linha some quando não há anexo); Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência na mesma linha; Observações da triagem; **Salvar** e **Excluir**.
 - O responsável é obrigatório para salvar, porque toda tarefa do FlowUp precisa de um.
-
-### Ver Todos os Chamados (`ListarChamadosWindow`)
-Lista com filtros por status, software, solicitante e responsável, botão "Ver Detalhes" (abre o acompanhamento do chamado) e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
 
 ## Dados
 
