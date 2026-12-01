@@ -45,7 +45,8 @@ Todos os usuários trabalham sobre os mesmos dados, que ficam numa pasta da rede
 - **Equipe sincronizada:** a cada abertura, a lista de pessoas é atualizada com os usuários ativos do FlowUp.
 - **Verificação do computador:** na abertura e pelo botão "Verificar computador", o programa confere a pasta da rede, a permissão de gravação, o banco e a conexão com o FlowUp, e mostra o que falta quando algo não está certo. Só uma verificação roda por vez.
 - **Uma janela por vez:** o programa não abre duas vezes no mesmo computador (abrir de novo traz a janela que já está aberta), e as janelas secundárias (verificação, mensagens, confirmações) bloqueiam a principal até serem fechadas.
-- **Tema claro e escuro, e zoom:** a escolha fica salva por pessoa.
+- **Tema claro e escuro, e zoom:** a escolha fica salva por pessoa. O zoom (Ctrl + rolagem, Ctrl + / Ctrl -, Ctrl 0 volta a 100%) vai até onde as telas cabem na janela.
+- **Teclado:** as listas completam o nome enquanto se digita ("He" vira Henrique) e Tab passa de um campo para o outro.
 - **Ambientes de Testes e Produção:** toda alteração é validada num exe de Testes, com dados e quadro do FlowUp próprios, antes de chegar à equipe ([docs/ambientes.md](docs/ambientes.md)).
 
 ## Como usar

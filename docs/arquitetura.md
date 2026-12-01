@@ -39,7 +39,8 @@ flowchart LR
 | `src/chamados/servico.py` | Regras da integração: montar os dados (título com `[TESTE]` no ambiente de Testes), criar ou atualizar a tarefa, excluir chamado e tarefa, e registrar os chamados abertos por formulário (`registrar_formulario`). |
 | `src/chamados/verificacao.py` | Verificação do computador: ambiente, pasta da rede, gravação, banco, lista da equipe, configuração e conexão com o FlowUp. Trava de uma verificação por vez (`iniciar_verificacao` / `concluir_verificacao`). |
 | `src/chamados/instancia.py` | Instância única: mutex do Windows por ambiente (Testes e Produção podem ficar abertos juntos, mas nenhum duas vezes) e busca da janela já aberta para trazê-la para frente. |
-| `src/chamados/interface/app.py` | Janela principal: carregamento em segundo plano, topo com abas, tema escuro, zoom e botão "Verificar computador". |
+| `src/chamados/interface/app.py` | Janela principal: carregamento em segundo plano, topo com abas, tema escuro, zoom (limitado ao que cabe na janela) e botão "Verificar computador". |
+| `src/chamados/interface/rolagem.py` | Área com rolagem que só aparece quando a tela não cabe na altura (zoom alto ou janela pequena). |
 | `src/chamados/interface/carregamento.py` | Tela de carregamento com a barra de progresso. |
 | `src/chamados/interface/janela_verificacao.py` | Resultado da verificação do computador, com relatório para copiar. Modal; ao fechar, libera uma nova verificação. |
 | `src/chamados/interface/dialogos.py` | Base das janelas secundárias (`JanelaModal`: bloqueia a janela de baixo até ser fechada) e caixas de mensagem e confirmação com a identidade visual da Cadari, no lugar das caixas do Windows. |
@@ -48,7 +49,7 @@ flowchart LR
 | `src/chamados/interface/formulario.py` | Tela genérica de formulário em etapas: desenha qualquer definição de `formularios`, valida ao avançar, mostra o resumo e a confirmação. |
 | `src/chamados/interface/lista_chamados.py` | Aba "Chamados" (lista, filtros, detalhes, excluir e exportar). |
 | `src/chamados/interface/comum.py` | Funções usadas por mais de uma tela (datas, ordenação de nomes, campo de calendário, trilha "Novo chamado > ..."). |
-| `src/chamados/interface/tema.py` | Identidade visual: cores (claro, escuro), fonte Franklin Gothic Book, título com listra, rodapé, botões e campos. |
+| `src/chamados/interface/tema.py` | Identidade visual: cores (claro, escuro), fonte Franklin Gothic Book, título com listra, rodapé, botões e campos, e as listas suspensas que completam enquanto se digita (`completar`). |
 | `src/chamados/diagnostico_flowup.py` | Verificação da integração, para uso de quem mantém o sistema. Não faz parte do exe. Rodar com `scripts\diagnosticar_flowup.bat`. |
 | `src/chamados/atualizar_testes.py` | Copia os dados de Produção para Testes, apagando os vínculos com o FlowUp. Não faz parte do exe. Rodar com `scripts\atualizar_testes.bat`. |
 

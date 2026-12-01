@@ -10,10 +10,14 @@ Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma en
 - Formulários definidos por dados (`src/chamados/formularios/`): um formulário novo é um arquivo de definição ([docs/formularios.md](docs/formularios.md), decisão em `design/decisoes/0004-formularios-definidos-por-dados.md`).
 - Coluna `respostas` no banco, criada sozinha na primeira abertura. Os exes anteriores ignoram a coluna.
 - Nos detalhes do chamado e na descrição da tarefa do FlowUp, as respostas do formulário aparecem separadas por etapa, com botão para abrir cada anexo.
+- Listas suspensas completam enquanto se digita, como no Excel: "He" já mostra Henrique (tarefa S04). Não diferencia maiúscula nem acento e também acha pelo sobrenome.
+- Tab e Shift+Tab trocam de campo também nas caixas de texto; Enter numa lista confirma e vai para o próximo campo.
+- Marca do Controle de Chamados no topo da janela e na tela de carregamento (`assets/marca_chamados_negativa.png`).
 
 ### Alterado
 - Novo chamado sem rolagem (tarefa S04): Categoria e Assunto na mesma linha, a descrição ocupa a altura que sobra e **Registrar chamado** e **Limpar** ficam logo abaixo do encaminhamento.
 - Painel de detalhes do chamado agrupado: Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência em outra. A linha da imagem só aparece quando o chamado tem anexo.
+- Zoom: vai só até onde as telas cabem na largura da janela (maximizada chega a 160%). Quando a altura não basta, aparece uma barra de rolagem; na lista, as colunas menos importantes saem antes de ficarem cortadas; os filtros encolhem e o Exportar CSV continua visível. Usuário e zoom passaram para a barra de baixo.
 
 ### Removido
 - Campo **Observações da triagem** do novo chamado. As observações continuam nos detalhes do chamado, na aba Chamados.
