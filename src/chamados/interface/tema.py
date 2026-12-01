@@ -11,7 +11,6 @@ Regras deste programa (também registradas no guia de identidade visual):
 import json
 import os
 import tempfile
-import time
 import tkinter as tk
 import unicodedata
 from tkinter import font as tkfont
@@ -218,44 +217,98 @@ def navegar(combo, passo):
     _escolher(combo, valores[max(0, min(len(valores) - 1, i + passo))])
 
 
+def completar(valores, digitado):
+    """
+    Primeira opção que combina com o que foi digitado, sem acento e sem maiúscula, como a lista
+    suspensa do Excel: primeiro as que começam com o texto ("He" -> Henrique); se nenhuma
+    começar, as que têm uma palavra começando com ele ("gom" -> Lucas Gomes). None se nada combina.
+    """
+    busca = chave_texto(digitado).strip()
+    if not busca:
+        return None
+    for v in valores:
+        if chave_texto(v).startswith(busca):
+            return v
+    for v in valores:
+        if any(p.startswith(busca) for p in chave_texto(v).split()):
+            return v
+    return None
+
+
+def _marcar_resto(combo, quantos):
+    """Seleciona o que o programa completou, depois do que a pessoa digitou (como no Excel)."""
+    entrada = combo._entry
+    entrada.selection_clear()
+    entrada.icursor(quantos)
+    if quantos < len(combo.get()):
+        entrada.selection_range(quantos, "end")
+
+
 def digitar(combo, letra):
     """
-    Pré-seleciona o primeiro item que começa com o que foi digitado (sem acento, sem maiúscula).
-    Letras digitadas em sequência rápida formam o começo do nome; a mesma letra repetida
-    passa para o próximo nome com essa inicial.
+    Vai completando a lista com o que é digitado: "He" já mostra Henrique, com o resto selecionado.
+    Só aceita o que existe na lista; letra que não combina com nada é ignorada.
     """
-    if str(combo.cget("state")) == "disabled" or not letra.isprintable() or not letra.strip():
+    if str(combo.cget("state")) == "disabled" or not letra.isprintable() or not letra:
         return
-    agora = time.monotonic()
-    busca = getattr(combo, "_busca", "")
-    busca = busca + chave_texto(letra) if agora - getattr(combo, "_busca_t", 0) < 0.8 else chave_texto(letra)
-    combo._busca, combo._busca_t = busca, agora
-    valores = list(combo.cget("values"))
-    atual = combo.get()
-    inicio = valores.index(atual) + 1 if atual in valores else 0
-    if len(busca) > 1 and len(set(busca)) == 1:
-        busca = busca[0]  # mesma letra repetida: próximo nome com essa inicial
-    ordem = valores[inicio:] + valores[:inicio] if len(busca) == 1 else valores
-    for v in ordem:
-        if chave_texto(v).startswith(busca):
-            _escolher(combo, v)
-            return
+    texto = getattr(combo, "_digitado", "") + letra
+    achado = completar(list(combo.cget("values")), texto)
+    if achado is None:
+        return
+    combo._digitado = texto
+    if achado != combo.get():
+        _escolher(combo, achado)
+    # na busca por palavra ("gom" em Lucas Gomes) não há como marcar o resto: seleciona tudo
+    _marcar_resto(combo, len(texto) if chave_texto(achado).startswith(chave_texto(texto)) else 0)
+
+
+def apagar(combo):
+    """Backspace: tira a última letra digitada e completa de novo."""
+    texto = getattr(combo, "_digitado", "")[:-1]
+    combo._digitado = texto
+    if not texto:
+        combo._entry.selection_range(0, "end")
+        return
+    achado = completar(list(combo.cget("values")), texto)
+    if achado and achado != combo.get():
+        _escolher(combo, achado)
+    _marcar_resto(combo, len(texto) if achado and chave_texto(achado).startswith(chave_texto(texto)) else 0)
 
 
 def ativar_navegacao(combo):
-    """Rolagem do mouse troca o item; teclas pré-selecionam; setas sobem e descem."""
+    """
+    Rolagem do mouse e setas trocam o item; digitar completa o nome (como no Excel);
+    Tab e Enter confirmam e seguem para o próximo campo.
+    """
     def rolar(evento):
         if evento.state & 0x4:  # Ctrl + rolagem é o zoom
             return None
         delta = evento.delta if evento.delta else (120 if evento.num == 4 else -120)
+        combo._digitado = ""
         navegar(combo, -1 if delta > 0 else 1)
         return "break"
 
+    def recomecar(_evento=None):
+        combo._digitado = ""
+        if str(combo.cget("state")) != "disabled":
+            combo._entry.selection_range(0, "end")
+
     def tecla(evento):
         if evento.keysym in ("Up", "Down"):
+            combo._digitado = ""
             navegar(combo, -1 if evento.keysym == "Up" else 1)
             return "break"
-        if evento.keysym in ("Tab", "ISO_Left_Tab", "Return", "Escape"):
+        if evento.keysym == "BackSpace":
+            apagar(combo)
+            return "break"
+        if evento.keysym in ("Return", "KP_Enter"):
+            combo._digitado = ""
+            combo._entry.selection_clear()
+            combo._entry.tk_focusNext().focus_set()
+            return "break"
+        if evento.keysym in ("Tab", "ISO_Left_Tab", "Escape") or evento.state & 0x4:
+            combo._digitado = ""
+            combo._entry.selection_clear()
             return None
         digitar(combo, evento.char or "")
         return "break"
@@ -265,6 +318,8 @@ def ativar_navegacao(combo):
         w.bind("<Button-4>", rolar, add="+")
         w.bind("<Button-5>", rolar, add="+")
     combo._entry.bind("<KeyPress>", tecla, add="+")
+    combo._entry.bind("<FocusIn>", recomecar, add="+")
+    combo._entry.bind("<FocusOut>", lambda e: combo._entry.selection_clear(), add="+")
     combo._entry.bind("<Button-1>", lambda e: combo._entry.focus_set(), add="+")
 
 
