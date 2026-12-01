@@ -162,11 +162,10 @@ class App(customtkinter.CTk):
         topo = customtkinter.CTkFrame(self, fg_color=tema.COR["topo"], corner_radius=0, height=72)
         topo.grid(row=0, column=0, sticky="ew")
         topo.pack_propagate(False)
-        customtkinter.CTkLabel(topo, text="", image=tema.imagem("marca_negativa.png", 40)).pack(side="left",
-                                                                                               padx=(32, 28))
+        # Marca do programa (o nome já está nela, por isso não há mais o texto ao lado)
+        customtkinter.CTkLabel(topo, text="", image=tema.imagem("marca_chamados_negativa.png", 38)).pack(
+            side="left", padx=(28, 24))
         customtkinter.CTkFrame(topo, width=1, fg_color=tema.COR["topo_ativo"]).pack(side="left", fill="y", pady=16)
-        customtkinter.CTkLabel(topo, text="CONTROLE DE CHAMADOS", text_color=tema.BRANCO,
-                               font=tema.fonte(15, "bold")).pack(side="left", padx=24)
 
         self.abas = {}
         for nome in ("Novo chamado", "Chamados"):

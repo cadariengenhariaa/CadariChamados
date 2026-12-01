@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/marca_cadari.png" alt="Marca da Cadari Engenharia" width="240">
+  <img src="assets/marca_chamados.png" alt="Controle de Chamados" width="320">
 </p>
 
 # Abertura de Chamados

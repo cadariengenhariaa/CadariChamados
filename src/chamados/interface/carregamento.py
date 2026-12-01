@@ -19,7 +19,7 @@ class TelaCarregamento(customtkinter.CTkToplevel):
         self.geometry(f"{largura}x{altura}+{x}+{y}")
         self.configure(fg_color=tema.COR["topo"])
 
-        customtkinter.CTkLabel(self, text="", image=tema.imagem("marca_negativa.png", 72)).pack(pady=(58, 0))
+        customtkinter.CTkLabel(self, text="", image=tema.imagem("marca_chamados_negativa.png", 66)).pack(pady=(60, 0))
         customtkinter.CTkFrame(self, height=2, fg_color=tema.DOURADO, corner_radius=0).pack(fill="x", padx=48,
                                                                                          pady=(30, 14))
         linha = customtkinter.CTkFrame(self, fg_color="transparent")
@@ -32,7 +32,7 @@ class TelaCarregamento(customtkinter.CTkToplevel):
                                                   progress_color=tema.DOURADO)
         self.barra.set(0)
         self.barra.pack(fill="x", padx=48, pady=(4, 0))
-        customtkinter.CTkLabel(self, text=f"Controle de Chamados  |  versão {VERSAO}"
+        customtkinter.CTkLabel(self, text=f"Cadari Engenharia  |  versão {VERSAO}"
                                          + ("  |  AMBIENTE DE TESTES" if EM_TESTES else ""),
                                text_color=tema.COR_TESTES if EM_TESTES else "#8FA9B3",
                                font=tema.fonte(9, "bold" if EM_TESTES else "normal")).pack(side="bottom", pady=12)
