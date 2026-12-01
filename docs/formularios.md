@@ -24,7 +24,7 @@ Os formulários em etapas são **definidos por dados**: o arquivo do formulário
 - grava as colunas de sempre: `tema` (campo indicado em `campo_titulo`), `software` (categoria), `ferramenta` (assunto), `descricao` (as respostas em texto, que os exes antigos também leem) e `urgencia` (pela regra `urgencia` do formulário);
 - grava o JSON das respostas na coluna `respostas` (`{"formulario": id, "versao": n, "respostas": {...}}`);
 - copia os anexos para `saida\anexos\` como `<protocolo>_<n>_<nome>`; a primeira imagem vira a miniatura do chamado;
-- deixa o chamado **sem responsável**: ele aguarda a triagem na aba Chamados. A tarefa do FlowUp é criada quando alguém escolhe o responsável e salva, como em qualquer chamado, e a descrição da tarefa leva as respostas separadas por etapa.
+- dá ao chamado o **responsável padrão da equipe da categoria** (`responsaveis_padrao` no `config.json`; o Relatar um problema é Suporte TI, então vai para o TI) e cria a tarefa no FlowUp na hora. Sem responsável padrão, o chamado aguarda a triagem na aba Chamados e a tarefa é criada quando alguém escolhe o responsável e salva. Nos dois casos a descrição da tarefa leva as respostas separadas por etapa.
 
 Nos detalhes do chamado, as respostas aparecem por etapa no lugar da caixa de descrição, com um botão para abrir cada anexo.
 

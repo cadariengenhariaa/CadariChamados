@@ -49,7 +49,8 @@ O campo `ambiente`, no topo do arquivo (fora de `flowup`), diz de qual ambiente 
     },
     "status_final": "Finalizadas",
     "sincronizar_equipe": true,
-    "timeout_segundos": 30
+    "timeout_segundos": 30,
+    "responsaveis_padrao": {"TI": "<e-mail do TI>", "BIM": "<e-mail do BIM>"}
   }
 }
 ```
@@ -68,6 +69,7 @@ O campo `ambiente`, no topo do arquivo (fora de `flowup`), diz de qual ambiente 
 | `prioridades` | Urgências da tela e o valor de cada uma no campo `Priority` da tarefa (0 a 3). A ordem é a da lista. Confira no FlowUp se o nome combina com o valor | Baixa 0, Média 1, Alta 2, Urgente 3 |
 | `sincronizar_equipe` | Atualiza o `nomes_equipe.csv` pelo FlowUp a cada abertura | `true` |
 | `timeout_segundos` | Tempo máximo de espera por resposta da API | 30 |
+| `responsaveis_padrao` | E-mail do responsável padrão de cada equipe. Chamados de Suporte TI vão para quem tem o e-mail do `TI`; de Revit, Dynamo e AutoCAD, para quem tem o e-mail do `BIM` (Office e Outros não têm equipe fixa; a lista de categorias de cada equipe está em `src/chamados/categorias.py`). O e-mail tem de ser o de uma pessoa do `nomes_equipe.csv`; sem a chave, ou com um e-mail que não está na lista, os chamados ficam sem responsável, aguardando triagem | vazio |
 
 Campos ausentes assumem os valores padrão de `FLOWUP_PADRAO` em `src/chamados/config.py`. No campo `status`, basta escrever os status que mudam; os outros continuam com o padrão.
 
