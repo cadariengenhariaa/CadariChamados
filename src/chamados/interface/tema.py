@@ -323,10 +323,28 @@ def ativar_navegacao(combo):
     combo._entry.bind("<Button-1>", lambda e: combo._entry.focus_set(), add="+")
 
 
+def tab_entre_campos(caixa):
+    """Numa caixa de texto, Tab e Shift+Tab vão para o próximo campo em vez de escrever um tab."""
+    texto = getattr(caixa, "_textbox", caixa)
+
+    def proximo(_evento):
+        texto.tk_focusNext().focus_set()
+        return "break"
+
+    def anterior(_evento):
+        texto.tk_focusPrev().focus_set()
+        return "break"
+
+    texto.bind("<Tab>", proximo)
+    texto.bind("<Shift-Tab>", anterior)
+    texto.bind("<ISO_Left_Tab>", anterior)
+    return caixa
+
+
 def caixa_texto(pai, altura=110, **kw):
-    return customtkinter.CTkTextbox(pai, height=altura, corner_radius=4, border_width=1, fg_color=COR["campo"],
-                                    border_color=COR["campo_borda"], text_color=COR["texto"], font=fonte(11),
-                                    wrap="word", **kw)
+    return tab_entre_campos(customtkinter.CTkTextbox(
+        pai, height=altura, corner_radius=4, border_width=1, fg_color=COR["campo"],
+        border_color=COR["campo_borda"], text_color=COR["texto"], font=fonte(11), wrap="word", **kw))
 
 
 def cores_calendario():
