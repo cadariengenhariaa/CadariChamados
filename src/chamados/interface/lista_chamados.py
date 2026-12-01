@@ -1,4 +1,4 @@
-"""Aba "Chamados": lista com filtros e painel de detalhes (triagem, excluir e exportar)."""
+"""Aba "Chamados": lista com filtros e painel de detalhes (relato, triagem, excluir e exportar)."""
 
 import csv
 import logging
@@ -8,6 +8,7 @@ from tkinter import filedialog, ttk
 
 import customtkinter
 
+from chamados import formularios
 from chamados.categorias import FERRAMENTAS
 from chamados.config import carregar_config_flowup, resolver_caminho_dados, usuario_atual
 from chamados.database import atualizar_chamado_db, buscar_chamado_por_protocolo, buscar_todos_os_chamados
@@ -87,6 +88,12 @@ class TelaChamados(customtkinter.CTkFrame):
         self.resumo.grid(row=1, column=0, sticky="ew", padx=16)
         self.texto_desc = tema.caixa_texto(d, 80)
         self.texto_desc.grid(row=2, column=0, sticky="ew", padx=16, pady=(6, 0))
+        # Chamado aberto por formulário: respostas organizadas no lugar do texto corrido
+        self.relato = customtkinter.CTkFrame(d, fg_color=tema.COR["fundo"], corner_radius=4, border_width=1,
+                                             border_color=tema.COR["campo_borda"])
+        self.relato.grid(row=2, column=0, sticky="ew", padx=16, pady=(6, 0))
+        self.relato.grid_columnconfigure(1, weight=1)
+        self.relato.grid_remove()
         self.imagem = customtkinter.CTkLabel(d, text="", cursor="hand2")
         self.imagem.grid(row=3, column=0, sticky="w", padx=16, pady=(6, 0))
         self.imagem.bind("<Button-1>", lambda e: self._abrir_imagem())
@@ -195,6 +202,7 @@ class TelaChamados(customtkinter.CTkFrame):
         self.texto_desc.delete("1.0", "end")
         self.texto_desc.insert("1.0", c.get("descricao") or "(sem descrição)")
         self.texto_desc.configure(state="disabled")
+        self._mostrar_relato(c.get("respostas"))
         self.designado.set(c.get("designado_por") or c["nome_solicitante"])
         self.responsavel.set(c.get("responsavel") or "Selecione")
         try:
@@ -211,6 +219,50 @@ class TelaChamados(customtkinter.CTkFrame):
                                    "Sem tarefa no FlowUp. Escolha o responsável e salve para criar.")
         self._mostrar_imagem(c.get("caminho_imagem"))
         self.b_excluir.configure(state="normal")
+
+    def _mostrar_relato(self, texto_respostas):
+        """Mostra as respostas do formulário por etapa; chamados regulares ficam com a descrição."""
+        for w in self.relato.winfo_children():
+            w.destroy()
+        formulario, respostas = formularios.desserializar(texto_respostas)
+        if not formulario:
+            self.relato.grid_remove()
+            self.texto_desc.grid()
+            return
+        self.texto_desc.grid_remove()
+        self.relato.grid()
+        linha = 0
+        tema.rotulo(self.relato, formulario.nome.upper(), 9, "texto_2", "bold").grid(
+            row=linha, column=0, columnspan=2, sticky="w", padx=12, pady=(8, 2))
+        for titulo, itens in formularios.resumo(formulario, respostas):
+            if not itens:
+                continue
+            linha += 1
+            tema.rotulo(self.relato, titulo, 10, "texto", "bold", height=20).grid(row=linha, column=0, columnspan=2,
+                                                                                 sticky="w", padx=12, pady=(6, 0))
+            for nome, texto in itens:
+                linha += 1
+                tema.rotulo(self.relato, nome, 9, height=18).grid(row=linha, column=0, sticky="nw", padx=(12, 8),
+                                                                  pady=1)
+                tema.rotulo(self.relato, texto, 10, "texto", wraplength=250, height=18).grid(
+                    row=linha, column=1, sticky="w", padx=(0, 12), pady=1)
+        anexos = [a for campo in formulario.campos() if campo.tipo == "anexos" for a in respostas.get(campo.id) or []]
+        if anexos:
+            linha += 1
+            botoes = customtkinter.CTkFrame(self.relato, fg_color="transparent")
+            botoes.grid(row=linha, column=0, columnspan=2, sticky="w", padx=8, pady=(4, 0))
+            for anexo in anexos:
+                customtkinter.CTkButton(botoes, text=os.path.basename(anexo), height=24, width=10, corner_radius=3,
+                                        fg_color=tema.COR["painel"], hover_color=tema.COR["selecao"],
+                                        text_color=tema.COR["texto"], font=tema.fonte(9),
+                                        command=lambda a=anexo: self._abrir_arquivo(resolver_caminho_dados(a))
+                                        ).pack(side="left", padx=4)
+        tema.rotulo(self.relato, "", 2).grid(row=linha + 1, column=0, pady=(0, 4))
+
+    @staticmethod
+    def _abrir_arquivo(caminho):
+        if caminho and os.path.isfile(caminho) and hasattr(os, "startfile"):
+            os.startfile(caminho)
 
     def _mostrar_imagem(self, caminho):
         self.caminho_imagem = resolver_caminho_dados(caminho)
@@ -240,6 +292,7 @@ class TelaChamados(customtkinter.CTkFrame):
         self.texto_desc.configure(state="normal")
         self.texto_desc.delete("1.0", "end")
         self.texto_desc.configure(state="disabled")
+        self._mostrar_relato(None)
         self.obs.delete("1.0", "end")
         self.info_flowup.configure(text="")
         self.imagem.configure(image=None, text="")

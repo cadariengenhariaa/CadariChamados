@@ -3,6 +3,7 @@
 import unicodedata
 from datetime import datetime
 
+import customtkinter
 from tkcalendar import DateEntry
 
 from chamados.interface import tema
@@ -33,3 +34,15 @@ def seletor_data(pai):
     tema.ajustar_calendario(entrada)
     CALENDARIOS.append(entrada)
     return entrada
+
+
+class Trilha(customtkinter.CTkFrame):
+    """'< Novo chamado > Nome do formulário': volta para a escolha do tipo de chamado."""
+
+    def __init__(self, pai, atual, voltar):
+        super().__init__(pai, fg_color="transparent")
+        customtkinter.CTkButton(self, text="‹  Novo chamado", command=voltar, width=10, height=24,
+                                fg_color="transparent", hover_color=tema.COR["secundario_hover"],
+                                text_color=tema.COR["texto_2"], font=tema.fonte(10)).pack(side="left")
+        tema.rotulo(self, "›", 10).pack(side="left", padx=4)
+        tema.rotulo(self, atual, 10, "texto", "bold").pack(side="left")

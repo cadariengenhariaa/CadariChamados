@@ -82,6 +82,9 @@ def criar_tabela():
         colunas = [linha[1] for linha in cursor.execute("PRAGMA table_info(chamados)")]
         if "urgencia" not in colunas:
             cursor.execute("ALTER TABLE chamados ADD COLUMN urgencia TEXT")
+        # Respostas dos formulários (2.6.0), em JSON. Vazia nos chamados regulares.
+        if "respostas" not in colunas:
+            cursor.execute("ALTER TABLE chamados ADD COLUMN respostas TEXT")
 
         # Desde a 2.2 os status são os mesmos do quadro do FlowUp. Converte os nomes antigos.
         for antigo, novo in STATUS_ANTIGOS.items():
@@ -94,9 +97,11 @@ def criar_tabela():
         conn.close()
 
 
-def registrar_chamado_db(nome, software, ferramenta, tema, descricao, caminho_imagem=None, urgencia=None):
+def registrar_chamado_db(nome, software, ferramenta, tema, descricao, caminho_imagem=None, urgencia=None,
+                         respostas=None):
     """Insere um novo chamado e devolve o protocolo gerado (C001, C002...) ou None.
 
+    respostas: JSON do formulário usado na abertura (formularios.serializar); None no chamado regular.
     No ambiente de Testes, o tema (título do chamado) ganha "[TESTE] " no começo.
     """
     tema = marcar_teste(tema)
@@ -105,8 +110,9 @@ def registrar_chamado_db(nome, software, ferramenta, tema, descricao, caminho_im
         conn = sqlite3.connect(ARQUIVO_BANCO)
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO chamados (nome_solicitante, software, ferramenta, tema, descricao, caminho_imagem, status, urgencia) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (nome, software, ferramenta, tema, descricao, caminho_imagem, STATUS_INICIAL, urgencia)
+            "INSERT INTO chamados (nome_solicitante, software, ferramenta, tema, descricao, caminho_imagem, status, "
+            "urgencia, respostas) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (nome, software, ferramenta, tema, descricao, caminho_imagem, STATUS_INICIAL, urgencia, respostas)
         )
         novo_id = cursor.lastrowid
         novo_protocolo = f"C{novo_id:03d}"
@@ -191,6 +197,19 @@ def fechar_chamado_db(protocolo, usuario_logado):
         return True
     except Exception as e:
         logging.error(f"Erro ao fechar: {e}", exc_info=True)
+        return False
+
+
+def atualizar_respostas_db(protocolo, respostas):
+    """Regrava o JSON das respostas (usado depois de copiar os anexos para a pasta da rede)."""
+    try:
+        conn = sqlite3.connect(ARQUIVO_BANCO)
+        conn.execute("UPDATE chamados SET respostas = ? WHERE protocolo = ?", (respostas, protocolo))
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        logging.error("Erro ao gravar respostas do %s: %s", protocolo, e, exc_info=True)
         return False
 
 

@@ -1,4 +1,4 @@
-"""Aba "Novo chamado": abertura e encaminhamento na mesma tela, sem rolagem (cria a tarefa no FlowUp)."""
+"""Chamado regular (aba "Novo chamado"): abertura e encaminhamento na mesma tela, sem rolagem."""
 
 import logging
 import os
@@ -13,7 +13,7 @@ from chamados.config import PASTA_ANEXOS, URGENCIA_PADRAO, carregar_config_flowu
 from chamados.database import atualizar_caminho_imagem_db, atualizar_chamado_db, registrar_chamado_db
 from chamados.servico import ErroIntegracao, sincronizar_tarefa
 from chamados.interface import dialogos, tema
-from chamados.interface.comum import SEM_RESPONSAVEL, seletor_data
+from chamados.interface.comum import SEM_RESPONSAVEL, Trilha, seletor_data
 
 
 class TelaNovoChamado(customtkinter.CTkFrame):
@@ -31,11 +31,14 @@ class TelaNovoChamado(customtkinter.CTkFrame):
         self.app = app
         self.caminho_anexo = None
         self.grid_columnconfigure((0, 1), weight=1, uniform="col")
-        self.grid_rowconfigure(0, weight=1)
+        self.grid_rowconfigure(1, weight=1)
+        # Volta para a escolha do tipo de chamado
+        Trilha(self, "Chamado regular", lambda: app.abrir_novo("escolha")).grid(
+            row=0, column=0, columnspan=2, sticky="w", padx=32, pady=(10, 0))
 
         # --- Solicitação ---
         esq = customtkinter.CTkFrame(self, fg_color="transparent")
-        esq.grid(row=0, column=0, sticky="nsew", padx=(32, 16), pady=(20, 8))
+        esq.grid(row=1, column=0, sticky="nsew", padx=(32, 16), pady=(8, 8))
         esq.grid_columnconfigure((0, 1), weight=1, uniform="esq")
         self.titulos = [tema.TituloSecao(esq, "Solicitação")]
         self.titulos[0].grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 10))
@@ -58,7 +61,7 @@ class TelaNovoChamado(customtkinter.CTkFrame):
 
         # --- Encaminhamento ---
         dir_ = customtkinter.CTkFrame(self, fg_color="transparent")
-        dir_.grid(row=0, column=1, sticky="nsew", padx=(16, 32), pady=(20, 8))
+        dir_.grid(row=1, column=1, sticky="nsew", padx=(16, 32), pady=(8, 8))
         dir_.grid_columnconfigure(0, weight=1)
         self.titulos.append(tema.TituloSecao(dir_, "Encaminhamento"))
         self.titulos[1].grid(row=0, column=0, sticky="w", pady=(0, 10))

@@ -13,6 +13,25 @@ class TestBanco(unittest.TestCase):
     def setUpClass(cls):
         database.criar_tabela()
 
+    def test_chamado_de_formulario_guarda_respostas(self):
+        texto = '{"formulario": "relatar_problema", "versao": 1, "respostas": {"sistema": "Revit"}}'
+        protocolo = database.registrar_chamado_db("Fulano", "Suporte TI", "Relato de problema", "Erro", "d",
+                                                  respostas=texto)
+        self.assertEqual(database.buscar_chamado_por_protocolo(protocolo)["respostas"], texto)
+        self.assertTrue(database.atualizar_respostas_db(protocolo, "{}"))
+        self.assertEqual(database.buscar_chamado_por_protocolo(protocolo)["respostas"], "{}")
+
+    def test_chamado_regular_fica_sem_respostas(self):
+        protocolo = database.registrar_chamado_db("Fulano", "Revit", "Template", "Pedido", "d")
+        self.assertIsNone(database.buscar_chamado_por_protocolo(protocolo)["respostas"])
+
+    def test_banco_antigo_ganha_coluna_respostas(self):
+        import sqlite3
+        conn = sqlite3.connect(config.ARQUIVO_BANCO)
+        colunas = [linha[1] for linha in conn.execute("PRAGMA table_info(chamados)")]
+        conn.close()
+        self.assertIn("respostas", colunas)
+
     def test_chamado_novo_em_testes_ganha_marca_no_tema(self):
         protocolo = database.registrar_chamado_db("Fulano", "Revit", "Template", "Revit travando", "d")
         self.assertEqual(database.buscar_chamado_por_protocolo(protocolo)["tema"], "[TESTE] Revit travando")
