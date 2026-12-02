@@ -2,7 +2,7 @@
 
 Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma entrada aqui e o mesmo número em `__version__` no `src/chamados/__init__.py`.
 
-## 2.6.0 (em desenvolvimento)
+## 2.6.0 (dezembro de 2026)
 
 ### Adicionado
 - Tela "O que você precisa?" no **Novo chamado** (tarefa S02), com um cartão para o **Chamado regular** (o formulário de sempre) e um para cada formulário em etapas.
