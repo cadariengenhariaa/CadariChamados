@@ -1,6 +1,99 @@
 # Histórico de versões
 
-Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma entrada aqui e o mesmo número em `VERSAO` no `chamados/config.py`.
+Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma entrada aqui e o mesmo número em `__version__` no `src/chamados/__init__.py`.
+
+## 2.6.0 (em desenvolvimento)
+
+### Adicionado
+- Tela "O que você precisa?" no **Novo chamado** (tarefa S02), com um cartão para o **Chamado regular** (o formulário de sempre) e um para cada formulário em etapas.
+- Formulário **Relatar um problema**: sistema ou equipamento afetado, onde acontece, passo a passo, o que deveria acontecer e o que aconteceu, frequência, impacto, anexos (Ctrl+V cola um print) e as informações do computador, preenchidas sozinhas. Tem resumo para conferir antes de enviar. O chamado entra como Suporte TI, sem responsável, e a urgência vem do impacto.
+- Formulários definidos por dados (`src/chamados/formularios/`): um formulário novo é um arquivo de definição ([docs/formularios.md](docs/formularios.md), decisão em `design/decisoes/0004-formularios-definidos-por-dados.md`).
+- Coluna `respostas` no banco, criada sozinha na primeira abertura. Os exes anteriores ignoram a coluna.
+- Nos detalhes do chamado e na descrição da tarefa do FlowUp, as respostas do formulário aparecem separadas por etapa, com botão para abrir cada anexo.
+- Listas suspensas completam enquanto se digita, como no Excel: "He" já mostra Henrique (tarefa S04). Não diferencia maiúscula nem acento e também acha pelo sobrenome.
+- Tab e Shift+Tab trocam de campo também nas caixas de texto; Enter numa lista confirma e vai para o próximo campo.
+- Marca do Controle de Chamados no topo da janela e na tela de carregamento (`assets/marca_chamados_negativa.png`).
+
+### Alterado
+- Novo chamado sem rolagem (tarefa S04): Categoria e Assunto na mesma linha, a descrição ocupa a altura que sobra e **Registrar chamado** e **Limpar** ficam logo abaixo do encaminhamento.
+- Painel de detalhes do chamado agrupado: Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência em outra. A linha da imagem só aparece quando o chamado tem anexo.
+- Zoom: vai só até onde as telas cabem na largura da janela (maximizada chega a 160%). Quando a altura não basta, aparece uma barra de rolagem; na lista, as colunas menos importantes saem antes de ficarem cortadas; os filtros encolhem e o Exportar CSV continua visível. Usuário e zoom passaram para a barra de baixo.
+
+### Removido
+- Campo **Observações da triagem** do novo chamado. As observações continuam nos detalhes do chamado, na aba Chamados.
+
+## 2.5.0 (novembro de 2026)
+
+### Adicionado
+- Uma verificação do computador por vez (tarefa S05). Ao clicar em **Verificar computador** com outra em andamento, aparece "Já existe uma verificação em andamento. Finalize-a antes de iniciar uma nova." A verificação vale até a janela de resultado ser fechada.
+- Instância única: o programa não abre duas vezes no mesmo computador. Abrir de novo traz a janela já aberta para frente e mostra um aviso. Testes e Produção podem ficar abertos ao mesmo tempo.
+- Janelas secundárias modais: a verificação do computador, as mensagens e as confirmações bloqueiam a janela principal até serem fechadas.
+
+### Alterado
+- As caixas de mensagem do Windows (erros, avisos e a confirmação de exclusão) foram trocadas por caixas com a identidade visual da Cadari: topo azul com o check dourado, linha dourada e rodapé diagonal, nos temas claro e escuro. Na exclusão, o botão destacado é **Cancelar**.
+- A janela de verificação do computador ganhou o rodapé diagonal e o ícone da Cadari.
+
+## 2.4.0 (novembro de 2026)
+
+### Adicionado
+- Ambientes de **Testes** e **Produção**, cada um com pasta de dados, `config.json` e quadro do FlowUp próprios (tarefa S01, decisão em `design/decisoes/0003-ambientes-testes-e-producao.md`, fluxo em `docs/ambientes.md`).
+- Pasta de dados de Testes `Z:\Desenvolvimento\Dados\Chamados_Testes`, ligada ao quadro TESTES GERAL (2815) do projeto Desenvolvimento no FlowUp.
+- `scripts\gerar_executavel.bat testes|producao`: o ambiente fica gravado no exe. O de Testes se chama `Abertura de Chamados (TESTES).exe` e fica em `Executaveis\Testes`.
+- No ambiente de Testes, faixa laranja "AMBIENTE DE TESTES" no topo, `[TESTES]` no título e aviso na tela de carregamento.
+- Trava na abertura: o programa não abre se o ambiente do exe, a pasta de dados e o `config.json` (campo novo `"ambiente"`) não combinarem, nem se o Testes estiver com o quadro de Produção.
+- Item "Ambiente" na verificação do computador e no diagnóstico.
+- Em Testes, os chamados novos ganham `[TESTE]` no começo do tema e as tarefas do FlowUp, no começo do título.
+- `scripts\atualizar_testes.bat`: copia banco, anexos e lista da equipe de Produção para Testes, apagando na cópia os vínculos com as tarefas do FlowUp.
+
+### Alterado
+- Rodar pelo código-fonte agora usa o ambiente de Testes por padrão. Para Produção: `set CHAMADOS_AMBIENTE=producao`.
+- O log de abertura registra o ambiente.
+
+### Migração
+- Nada muda para a equipe: Produção continua na mesma pasta e com o mesmo `config.json` (sem o campo `"ambiente"`, vale Produção).
+## 2.3.3 (novembro de 2026)
+
+### Adicionado
+- Campo **Urgência** (Baixa, Média, Alta, Urgente) no novo chamado e nos detalhes do chamado. Vai para a prioridade da tarefa no FlowUp. Chamados abertos antes ficam sem urgência e não enviam prioridade.
+- Assunto "Download de disciplinas complementares" na categoria Revit (chamado C052).
+
+### Corrigido
+- Ao mudar o zoom, a tela escondida reaparecia por cima da aba aberta e a janela parecia trocar de aba sozinha. Agora a aba ativa é reposta depois de cada mudança de zoom.
+
+### Alterado
+- Fontes da interface 2 pixels maiores (menus, campos, botões, tabela e calendário) e linhas da tabela mais altas.
+- Em Novo chamado, **Data de entrega**, **Status inicial** e **Urgência** ficam na mesma linha; nos detalhes do chamado, Status e Urgência ficam lado a lado.
+- O banco ganha a coluna `urgencia` sozinho na primeira abertura da 2.3.3 (os exes anteriores continuam funcionando com ela).
+- Janela inicial maior (até 1480 x 920, sem passar do tamanho da tela) e botões mais largos para caber o texto maior.
+
+## 2.3.2 (novembro de 2026)
+
+### Alterado
+- Os dados passaram para `Z:\Desenvolvimento\Dados\Chamados`, a pasta que reúne os dados dos programas internos. Dentro dela, o que alimenta o programa fica em `entrada\` (`config.json`, `nomes_equipe.csv`) e o que ele produz fica em `saida\` (`chamados.db`, `anexos\`, `logs\`).
+- O executável passou a ser distribuído em `Z:\Biblioteca\Padronização\Cadari\Executaveis`, pasta que toda a equipe acessa. O programa não depende do lugar do exe.
+- Pacote da Release passou a se chamar `CadariChamados-vX.Y.Z.zip` (o repositório se chama CadariChamados).
+- Mensagens da verificação do computador apontam para a nova pasta.
+
+### Migração
+- Exe 2.3.x procura os dados no caminho antigo e não funciona mais: todos precisam do exe 2.3.2.
+- Os dados existentes foram copiados da pasta antiga; nada foi apagado nela.
+
+## 2.3.1 (novembro de 2026)
+
+### Alterado
+- Repositório no Padrão de repositórios da Cadari (decisão em `design/decisoes/0001-padrao-de-repositorio.md`): código em `src/chamados/`, testes em `tests/` (um arquivo por módulo), comandos em `scripts\` e `Makefile` na raiz.
+- Ponto de entrada passou de `main.py` para `src/chamados/__main__.py` (`python -m chamados` ou `scripts\executar.bat`).
+- A versão fica só em `src/chamados/__init__.py` (`__version__`); `config.VERSAO` lê de lá.
+- Imports internos do pacote passaram a ser absolutos (`from chamados.config import ...`).
+- Receita do executável movida para `scripts\abertura_de_chamados.spec`, chamada por `scripts\gerar_executavel.bat`, que também gera o `.zip` da versão para a Release.
+- Diagnóstico do FlowUp movido de `ferramentas/` para o pacote (`chamados.diagnostico_flowup`), rodado por `scripts\diagnosticar_flowup.bat`.
+- Documentação renomeada: `docs/desenvolvimento.md` e `docs/manutencao.md`. README reescrito pelo modelo do padrão.
+- `pyinstaller` saiu de `requirements.txt` e foi para `requirements-dev.txt`, junto com `coverage`.
+- `.gitignore`, `.gitattributes` (CRLF nos `.bat`) e modelo de Pull Request (`.github/`) padrão.
+- Nenhuma mudança de comportamento.
+
+### Removido
+- Cópias antigas dos módulos na raiz (`Bugs.py`, `config.py`, `database.py`, `equipe.py`, `flowup_api.py`, `janelas.py`, `servico.py`, `tema.py`, `verificacao.py`) e a pasta `matriz/`, que repetiam o que já estava em `chamados/` e `assets/`.
 
 ## 2.3.0 (outubro de 2026)
 

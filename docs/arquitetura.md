@@ -29,53 +29,74 @@ flowchart LR
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `Bugs.py` | Ponto de entrada. Configura o log, mostra a tela de carregamento, cria a tabela se preciso, lê a lista da equipe e abre a tela inicial com os três botões. O nome vem da primeira versão (formulário de bugs) e foi mantido porque o `.spec` e os atalhos dependem dele. |
-| `janelas.py` | Telas: carregamento, aba "Novo chamado" (abertura e encaminhamento) e aba "Chamados" (lista e detalhes). |
-| `tema.py` | Identidade visual: cores (claro, escuro), fonte Franklin Gothic Book, título com listra, rodapé, botões e campos. |
-| `servico.py` | Regras da integração: montar os dados, criar ou atualizar a tarefa, excluir chamado e tarefa. |
-| `equipe.py` | Sincroniza o `nomes_equipe.csv` com os usuários ativos do FlowUp a cada abertura. |
-| `database.py` | Todas as consultas ao SQLite. Nenhum outro módulo escreve SQL. |
-| `flowup_api.py` | Chamadas HTTP ao FlowUp. Trata redirecionamento, token recusado e falta de conexão e devolve mensagens curtas. |
-| `config.py` | Versão do programa, local da pasta de dados, leitura do `config.json`, valores padrão do FlowUp e configuração do log. |
-| `ferramentas/diagnostico_flowup.py` | Verificação da integração, para uso de quem mantém o sistema. Não faz parte do exe. |
+| `src/chamados/__main__.py` | Ponto de entrada (`python -m chamados`). Fecha a tela do PyInstaller, configura o log e abre a janela principal; erros antes da janela abrir aparecem numa caixa de diálogo. Não abre uma segunda vez (ver `instancia.py`). |
+| `src/chamados/config.py` | Ambiente (Testes ou Produção) e trava contra o ambiente errado, local da pasta de dados, leitura do `config.json`, valores padrão do FlowUp e configuração do log. |
+| `src/chamados/categorias.py` | Categorias e assuntos do chamado regular (e do filtro da lista). |
+| `src/chamados/formularios/` | Formulários definidos por dados: peças (`Campo`, `Grupo`, `Etapa`, `Formulario`), regras de exibição e validação, textos da descrição, gravação das respostas e o catálogo. Cada formulário é um arquivo (`relatar_problema.py`). Ver [formularios.md](formularios.md). |
+| `src/chamados/database.py` | Todas as consultas ao SQLite. Nenhum outro módulo escreve SQL. |
+| `src/chamados/equipe.py` | Sincroniza o `nomes_equipe.csv` com os usuários ativos do FlowUp a cada abertura. |
+| `src/chamados/flowup_api.py` | Chamadas HTTP ao FlowUp. Trata redirecionamento, token recusado e falta de conexão e devolve mensagens curtas. |
+| `src/chamados/servico.py` | Regras da integração: montar os dados (título com `[TESTE]` no ambiente de Testes), criar ou atualizar a tarefa, excluir chamado e tarefa, e registrar os chamados abertos por formulário (`registrar_formulario`). |
+| `src/chamados/verificacao.py` | Verificação do computador: ambiente, pasta da rede, gravação, banco, lista da equipe, configuração e conexão com o FlowUp. Trava de uma verificação por vez (`iniciar_verificacao` / `concluir_verificacao`). |
+| `src/chamados/instancia.py` | Instância única: mutex do Windows por ambiente (Testes e Produção podem ficar abertos juntos, mas nenhum duas vezes) e busca da janela já aberta para trazê-la para frente. |
+| `src/chamados/interface/app.py` | Janela principal: carregamento em segundo plano, topo com abas, tema escuro, zoom (limitado ao que cabe na janela) e botão "Verificar computador". |
+| `src/chamados/interface/rolagem.py` | Área com rolagem que só aparece quando a tela não cabe na altura (zoom alto ou janela pequena). |
+| `src/chamados/interface/carregamento.py` | Tela de carregamento com a barra de progresso. |
+| `src/chamados/interface/janela_verificacao.py` | Resultado da verificação do computador, com relatório para copiar. Modal; ao fechar, libera uma nova verificação. |
+| `src/chamados/interface/dialogos.py` | Base das janelas secundárias (`JanelaModal`: bloqueia a janela de baixo até ser fechada) e caixas de mensagem e confirmação com a identidade visual da Cadari, no lugar das caixas do Windows. |
+| `src/chamados/interface/escolha.py` | Tela "O que você precisa?" da aba Novo chamado: um cartão para o chamado regular e um para cada formulário do catálogo. |
+| `src/chamados/interface/novo_chamado.py` | Chamado regular (abertura e encaminhamento). |
+| `src/chamados/interface/formulario.py` | Tela genérica de formulário em etapas: desenha qualquer definição de `formularios`, valida ao avançar, mostra o resumo e a confirmação. |
+| `src/chamados/interface/lista_chamados.py` | Aba "Chamados" (lista, filtros, detalhes, excluir e exportar). |
+| `src/chamados/interface/comum.py` | Funções usadas por mais de uma tela (datas, ordenação de nomes, campo de calendário, trilha "Novo chamado > ..."). |
+| `src/chamados/interface/tema.py` | Identidade visual: cores (claro, escuro), fonte Franklin Gothic Book, título com listra, rodapé, botões e campos, e as listas suspensas que completam enquanto se digita (`completar`). |
+| `src/chamados/diagnostico_flowup.py` | Verificação da integração, para uso de quem mantém o sistema. Não faz parte do exe. Rodar com `scripts\diagnosticar_flowup.bat`. |
+| `src/chamados/atualizar_testes.py` | Copia os dados de Produção para Testes, apagando os vínculos com o FlowUp. Não faz parte do exe. Rodar com `scripts\atualizar_testes.bat`. |
+
+A regra de dependência é de cima para baixo: a interface usa o núcleo (`servico`, `database`, `equipe`, `verificacao`), o núcleo usa `flowup_api` e `config`, e nada do núcleo importa a interface. Assim os testes e o diagnóstico usam o núcleo sem abrir janela.
 
 ## Telas
 
-> A partir da versão 2.1 as telas abaixo ficam numa janela só: a aba "Novo chamado" junta a abertura e o encaminhamento, e a aba "Chamados" junta a lista e o acompanhamento (com o botão Excluir). As regras descritas continuam valendo.
+Uma janela só, com duas abas. Antes dela aparecem a tela de abertura do PyInstaller (`assets/tela_abertura.png`, enquanto o exe se descompacta) e a tela de carregamento do programa, que verifica o computador e lê o banco e a lista da equipe. Se a rede não responder, a janela abre mesmo assim e mostra o problema.
 
-### Tela inicial
-Botões "1 - Abrir Chamado", "2 - Acompanhar Chamado" e "3 - Ver Todos os Chamados", e a chave de modo escuro. A versão aparece na barra de título, por exemplo `Sistema de Chamados (v2.0.0)`.
+### Novo chamado: escolha (`interface/escolha.py`)
+Abre na tela "O que você precisa?", com um cartão para o **Chamado regular** e um para cada formulário do catálogo (hoje, **Relatar um problema**). Os formulários têm a trilha "Novo chamado > ..." para voltar. Trocar de aba não perde o que foi preenchido.
 
-Antes dela aparecem duas telas de carregamento: a do PyInstaller (imagem `matriz/tela_abertura.png`, enquanto o exe se descompacta) e a do próprio programa, com frases aleatórias, enquanto o banco e a lista da equipe são lidos da rede. Se a rede não responder, a tela inicial abre mesmo assim e mostra o erro.
+### Formulários em etapas (`interface/formulario.py`)
+Etapas numeradas com barra de progresso, um grupo por coluna, validação ao avançar, resumo com Editar e confirmação com o protocolo. Detalhes e como criar um formulário novo: [formularios.md](formularios.md).
 
-### Abrir Chamado (`AbrirChamadoWindow`)
-- Campos obrigatórios: nome, software e tema. Ferramenta, descrição e imagem são opcionais.
-- As opções de software e ferramenta estão no dicionário `tool_options` (ver [configuracao.md](configuracao.md#opções-de-software-e-ferramenta)).
-- A imagem anexada é copiada para `anexos\` na pasta de dados com o nome `<protocolo>_<nome original>`. No banco fica o caminho relativo (`anexos\C034_print.png`).
+### Chamado regular (`interface/novo_chamado.py`)
+Duas colunas, sem rolagem na janela mínima (1180 x 700):
 
-### Acompanhar Chamado (`AcompanharChamadoWindow`)
-- Busca pelo protocolo e mostra o resumo, a imagem (clique abre no visualizador do Windows) e os campos de triagem: designado por, responsável, data de entrega, status e observações.
-- **Designar Chamado** fica ativo enquanto o chamado não tem responsável; depois disso o ativo é **Salvar Modificações**. Os dois executam a mesma rotina (`salvar_alteracoes`).
-- **Fechar Chamado** só fica ativo com status Solucionado ou Não solucionado.
+| Coluna | Campos, na ordem de preenchimento |
+|---|---|
+| Solicitação | Solicitante; Categoria e Assunto (mesma linha); Tema; Descrição (ocupa a altura que sobra); Anexar imagem |
+| Encaminhamento | Responsável; Data de entrega, Status inicial e Urgência (mesma linha); **Registrar chamado** e **Limpar** |
+
+- Obrigatórios: solicitante e tema. Com responsável, a tarefa é criada no FlowUp ao registrar; sem responsável, o chamado aguarda a triagem.
+- As categorias e os assuntos estão em `src/chamados/categorias.py` (ver [configuracao.md](configuracao.md#categorias-e-assuntos-do-formulário)).
+- A imagem anexada é copiada para `saida\anexos\` na pasta de dados com o nome `<protocolo>_<nome original>`. No banco fica o caminho relativo (`anexos\C034_print.png`).
+
+### Chamados (`interface/lista_chamados.py`)
+- Filtros por texto (protocolo ou tema), status, categoria e pessoa, e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
+- Painel de detalhes: título, resumo, descrição (ou, nos chamados de formulário, as respostas por etapa e um botão para cada anexo) e miniatura da imagem (clique abre no visualizador do Windows; a linha some quando não há anexo); Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência na mesma linha; Observações da triagem; **Salvar** e **Excluir**.
 - O responsável é obrigatório para salvar, porque toda tarefa do FlowUp precisa de um.
-
-### Ver Todos os Chamados (`ListarChamadosWindow`)
-Lista com filtros por status, software, solicitante e responsável, botão "Ver Detalhes" (abre o acompanhamento do chamado) e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
 
 ## Dados
 
 ### Pasta de dados
 
-Padrão: `Z:\Biblioteca\Padronização\Cadari\Processos BIM\Formulário de bugs\Banco de dados` (definido em `config.py`, pode ser trocado pela variável `CHAMADOS_PASTA_DADOS`).
+Produção: `Z:\Desenvolvimento\Dados\Chamados`; Testes: `Z:\Desenvolvimento\Dados\Chamados_Testes` (definidas em `AMBIENTES`, em `src/chamados/config.py`; a variável `CHAMADOS_PASTA_DADOS` troca a pasta por uma cópia local). Ver [ambientes.md](ambientes.md). A pasta `Z:\Desenvolvimento\Dados` reúne os dados de vários programas, um por subpasta. Dentro da pasta do Chamados, o que alimenta o programa fica separado do que ele produz:
 
 | Item | Conteúdo |
 |---|---|
-| `chamados.db` | Banco SQLite com todos os chamados |
-| `nomes_equipe.csv` | Pessoas que aparecem nas listas e o ID de cada uma no FlowUp |
-| `config.json` | Token e IDs do FlowUp |
-| `anexos\` | Imagens anexadas aos chamados (criada no primeiro anexo) |
-| `logs\` | Um arquivo por usuário e mês, `AAAA-MM_<usuário do Windows>.log` |
-| `icone.ico`, `Tela abertura.png` | Restos da versão 1.x: o exe antigo lê o `icone.ico` daqui e a compilação antiga usava os dois. As cópias atuais estão em `matriz/`. Podem ser apagados quando todos estiverem na 2.0 |
+| `entrada\config.json` | Token e IDs do FlowUp (confidencial) |
+| `entrada\nomes_equipe.csv` | Pessoas que aparecem nas listas e o ID de cada uma no FlowUp (o programa atualiza pelo FlowUp) |
+| `saida\chamados.db` | Banco SQLite com todos os chamados |
+| `saida\anexos\` | Imagens anexadas aos chamados (criada no primeiro anexo) |
+| `saida\logs\` | Um arquivo por usuário e mês, `AAAA-MM_<usuário do Windows>.log` |
+
+No banco, o caminho do anexo fica relativo à pasta `saida` (`anexos\C034_print.png`).
 
 ### Tabela `chamados`
 
@@ -85,7 +106,7 @@ Padrão: `Z:\Biblioteca\Padronização\Cadari\Processos BIM\Formulário de bugs\
 | `protocolo` | texto, único | `C` + id com três dígitos (C001...C999, depois C1000) |
 | `nome_solicitante` | texto | Nome escolhido na abertura (vem do `nomes_equipe.csv`) |
 | `software`, `ferramenta`, `tema` | texto | Classificação e título do chamado |
-| `descricao` | texto | Descrição livre |
+| `descricao` | texto | Descrição livre; nos chamados de formulário, as respostas em texto |
 | `data_hora` | timestamp | Abertura, gravada em UTC pelo SQLite. As telas mostram no horário de Brasília |
 | `status` | texto | Não visto, Visto, Em execução, Solucionado, Não solucionado ou Fechado |
 | `designado_por`, `responsavel` | texto | Nomes da lista da equipe |
@@ -94,6 +115,8 @@ Padrão: `Z:\Biblioteca\Padronização\Cadari\Processos BIM\Formulário de bugs\
 | `ultima_alteracao_por` | texto | Usuário do Windows que salvou por último |
 | `caminho_imagem` | texto | Caminho do anexo, relativo à pasta de dados (absoluto em registros antigos) |
 | `flowup_task_id` | inteiro | Número da tarefa no FlowUp. Vazio = tarefa ainda não criada |
+| `urgencia` | texto | Baixa, Média, Alta ou Urgente (vai para a prioridade da tarefa) |
+| `respostas` | texto (JSON) | Formulário usado na abertura: `{"formulario", "versao", "respostas"}`. Vazio no chamado regular (2.6.0) |
 
 Os nomes são gravados como texto. Se uma pessoa for renomeada no `nomes_equipe.csv`, os chamados antigos continuam com o nome antigo.
 
@@ -109,7 +132,7 @@ API pública: `https://api.flowup.me/v1/...`, documentação em https://api.flow
 | Salvar | chamado com `flowup_task_id` | `PUT /v1/Task/Update` |
 | Fechar Chamado | chamado com `flowup_task_id` | `PUT /v1/Task/Update` com o status configurado para "Fechado" |
 
-O banco é gravado **antes** da chamada à API. Se o FlowUp falhar, o chamado fica salvo, a mensagem de erro explica o motivo e basta salvar de novo para tentar outra vez. A decisão entre criar e atualizar olha só o `flowup_task_id`; até a versão 1.x ela olhava o responsável, o que impedia nova tentativa depois de uma falha (ver o histórico em [manutencao-e-problemas.md](manutencao-e-problemas.md#histórico-de-incidentes)).
+O banco é gravado **antes** da chamada à API. Se o FlowUp falhar, o chamado fica salvo, a mensagem de erro explica o motivo e basta salvar de novo para tentar outra vez. A decisão entre criar e atualizar olha só o `flowup_task_id`; até a versão 1.x ela olhava o responsável, o que impedia nova tentativa depois de uma falha (ver o histórico em [manutencao.md](manutencao.md#histórico-de-incidentes)).
 
 ### Dados enviados
 
@@ -122,7 +145,7 @@ O banco é gravado **antes** da chamada à API. Se o FlowUp falhar, o chamado fi
 | `FollowerUsers` | ID do solicitante (se estiver na lista) + `seguidores_fixos` do `config.json` |
 | `StartDate`, `EndDate` | dia da entrega, das 08:00 às 18:00. Sem data, o momento do salvamento |
 | `Tags` | tag "Chamados" (`tag` do `config.json`) |
-| `Description` | protocolo, solicitante, software, ferramenta, descrição e observações da triagem, em HTML simples (desde a 2.1) |
+| `Description` | protocolo, solicitante, software, ferramenta, descrição e observações da triagem, em HTML simples (desde a 2.1). Nos chamados de formulário, as respostas separadas por etapa no lugar da descrição (2.6.0) |
 | `Comments` | vazio (a API ignora este campo) |
 
 Os demais campos (`IsGantt`, `IgnoreHours`, `EstimatedEffort`, `FollowerTeams`, `ServiceId`...) repetem os valores aceitos pela API desde a primeira versão da integração.
@@ -147,10 +170,10 @@ Chamados gravados com os status antigos são convertidos ao abrir o programa (`d
 
 ## Log
 
-`configurar_log()` (em `config.py`) grava em `logs\AAAA-MM_<usuário>.log` na pasta de dados; se a rede não estiver acessível, usa `%TEMP%\chamados_logs`. Ficam registrados: a abertura do programa com a versão, cada chamada ao FlowUp com o código HTTP e o início da resposta, e qualquer erro, inclusive os que acontecem dentro das telas.
+`configurar_log()` (em `src/chamados/config.py`) grava em `logs\AAAA-MM_<usuário>.log` na pasta de dados; se a rede não estiver acessível, usa `%TEMP%\chamados_logs`. Ficam registrados: a abertura do programa com a versão, cada chamada ao FlowUp com o código HTTP e o início da resposta, e qualquer erro, inclusive os que acontecem dentro das telas.
 
 ## Limitações conhecidas
 
-- **SQLite em pasta de rede.** Funciona para o volume atual (dezenas de chamados por ano, poucas gravações simultâneas), mas o SQLite não foi feito para acesso concorrente por rede. Evite deixar o banco aberto no DB Browser enquanto a equipe usa o programa e mantenha backup ([manutencao-e-problemas.md](manutencao-e-problemas.md#backup)).
+- **SQLite em pasta de rede.** Funciona para o volume atual (dezenas de chamados por ano, poucas gravações simultâneas), mas o SQLite não foi feito para acesso concorrente por rede. Evite deixar o banco aberto no DB Browser enquanto a equipe usa o programa e mantenha backup ([manutencao.md](manutencao.md#backup)).
 - **Token legível por quem acessa o Z:.** O `config.json` precisa ser lido pelo exe de cada pessoa. Quem tem acesso à pasta consegue ver o token.
 - **Interface e rede na mesma linha de execução.** As chamadas ao FlowUp travam a janela por alguns segundos (no máximo `timeout_segundos`).
