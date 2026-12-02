@@ -11,6 +11,7 @@ import customtkinter
 from chamados.categorias import FERRAMENTAS
 from chamados.config import PASTA_ANEXOS, URGENCIA_PADRAO, carregar_config_flowup, usuario_atual
 from chamados.database import atualizar_caminho_imagem_db, atualizar_chamado_db, registrar_chamado_db
+from chamados.equipe import responsavel_padrao
 from chamados.servico import ErroIntegracao, sincronizar_tarefa
 from chamados.interface import dialogos, tema
 from chamados.interface.comum import SEM_RESPONSAVEL, Trilha, seletor_data
@@ -77,7 +78,8 @@ class TelaNovoChamado(customtkinter.CTkFrame):
         self.status = self._campo_na_linha(linha, 1, "Status inicial", app.status_nomes)
         self.urgencia = self._campo_na_linha(linha, 2, "Urgência", self.urgencias, URGENCIA_PADRAO)
         tema.rotulo(dir_, "Com um responsável escolhido, a tarefa é criada no FlowUp ao registrar, já com a "
-                          "descrição do chamado. Sem responsável, o chamado fica aguardando triagem.", 9,
+                          "descrição do chamado. Sem responsável, o chamado fica aguardando triagem. Pedidos de TI e "
+                          "de BIM já vêm com o responsável da equipe, que pode ser trocado.", 9,
                     wraplength=480).grid(row=4, column=0, sticky="w", pady=(10, 0))
 
         # --- Ações: logo abaixo do encaminhamento, a última coisa preenchida ---
@@ -114,11 +116,29 @@ class TelaNovoChamado(customtkinter.CTkFrame):
         if self.solicitante.get() not in nomes:
             self.solicitante.set("Selecione seu nome")
         self.responsavel.set(SEM_RESPONSAVEL)
+        self._responsavel_auto = SEM_RESPONSAVEL
+        self._aplicar_responsavel_padrao()
 
     def _trocar_software(self, software):
         opcoes = FERRAMENTAS.get(software, ["Outros"])
         self.ferramenta.configure(values=opcoes)
         self.ferramenta.set(opcoes[0])
+        self._aplicar_responsavel_padrao()
+
+    def _aplicar_responsavel_padrao(self):
+        """
+        Preenche o Responsável com o padrão da equipe da categoria (TI ou BIM, pelo e-mail do
+        config.json). Só troca o que o próprio programa preencheu: quem escolheu outra pessoa à mão
+        continua com ela ao mudar a categoria.
+        """
+        atual = self.responsavel.get()
+        if atual not in (SEM_RESPONSAVEL, getattr(self, "_responsavel_auto", SEM_RESPONSAVEL)):
+            return
+        padrao = responsavel_padrao(self.software.get())
+        if padrao not in self.app.nomes_map:
+            padrao = SEM_RESPONSAVEL
+        self._responsavel_auto = padrao
+        self.responsavel.set(padrao)
 
     def _anexar(self):
         caminho = filedialog.askopenfilename(title="Selecionar imagem",
@@ -130,6 +150,7 @@ class TelaNovoChamado(customtkinter.CTkFrame):
         self.tema.delete(0, "end")
         self.descricao.delete("1.0", "end")
         self.responsavel.set(SEM_RESPONSAVEL)
+        self._aplicar_responsavel_padrao()
         self.status.set(self.app.status_nomes[0])
         self.urgencia.set(URGENCIA_PADRAO if URGENCIA_PADRAO in self.urgencias else self.urgencias[0])
         self.entrega.set_date(date.today())

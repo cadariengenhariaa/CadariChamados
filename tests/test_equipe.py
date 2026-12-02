@@ -24,3 +24,26 @@ class TestEquipe(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestResponsavelPadrao(unittest.TestCase):
+    LISTA = [{"Id": 1, "Name": "Henrique", "Email": "bim@cadari.com.br"},
+             {"Id": 2, "Name": "Suporte TI", "Email": "TI@Cadari.com.br"},
+             {"Id": 3, "Name": "Renata", "Email": ""}]
+    EMAILS = {"TI": "ti@cadari.com.br", "BIM": "bim@cadari.com.br"}
+
+    def test_categoria_de_ti_vai_para_o_email_do_ti(self):
+        self.assertEqual(equipe.responsavel_padrao("Suporte TI", self.LISTA, self.EMAILS), "Suporte TI")
+
+    def test_categorias_de_bim_vao_para_o_email_do_bim(self):
+        for categoria in ("Revit", "Dynamo", "AutoCAD"):
+            self.assertEqual(equipe.responsavel_padrao(categoria, self.LISTA, self.EMAILS), "Henrique")
+
+    def test_categoria_sem_equipe_fica_para_a_triagem(self):
+        for categoria in ("Office", "Outros"):
+            self.assertEqual(equipe.responsavel_padrao(categoria, self.LISTA, self.EMAILS), "")
+
+    def test_sem_email_configurado_ou_fora_da_lista_fica_sem_responsavel(self):
+        self.assertEqual(equipe.responsavel_padrao("Revit", self.LISTA, {}), "")
+        self.assertEqual(equipe.responsavel_padrao("Revit", self.LISTA, {"BIM": "outro@cadari.com.br"}), "")
+        self.assertEqual(equipe.nome_por_email(self.LISTA, ""), "")

@@ -29,6 +29,10 @@
     },
     "timeout_segundos": 30,
     "status_final": "Finalizadas",
-    "sincronizar_equipe": true
+    "sincronizar_equipe": true,
+    "responsaveis_padrao": {
+      "TI": "<e-mail do usuário do TI no FlowUp>",
+      "BIM": "<e-mail do usuário do BIM no FlowUp>"
+    }
   }
 }

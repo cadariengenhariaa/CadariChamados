@@ -25,9 +25,8 @@ FORMULARIO = Formulario(
     assunto="Relato de problema",
     campo_titulo="resumo",
     urgencia=("impacto", {"Estou parado": "Alta", "Consigo contornar": "Média", "Não atrapalha agora": "Baixa"}),
-    aviso_envio="O chamado entra como Suporte TI, sem responsável, e aguarda a triagem na aba Chamados.",
-    texto_confirmacao="O TI recebeu o relato com o passo a passo, os anexos e as informações do computador. "
-                      "A tarefa é criada no FlowUp quando alguém assumir o chamado.",
+    aviso_envio="O chamado entra como Suporte TI e vai direto para o responsável do TI, quando há um definido.",
+    texto_confirmacao="O TI recebeu o relato com o passo a passo, os anexos e as informações do computador.",
     etapas=[
         Etapa("Identificação", "Diga o que foi afetado e onde o problema acontece.", [
             Grupo("O que foi afetado", [
