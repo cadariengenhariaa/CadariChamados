@@ -8,6 +8,7 @@
 #   make cobertura     testes + relatório em docs/gerado/cobertura
 #   make executavel AMBIENTE=testes     exe de Testes em dist/
 #   make executavel AMBIENTE=producao   exe de Produção e o .zip da versão em dist/
+#   make distribuir    copia o exe de Produção de dist/ para as pastas da rede (só Windows)
 #   make limpar        apaga build/, dist/, docs/gerado/ e caches
 #   make diagnostico   diagnóstico da integração com o FlowUp (somente leitura)
 #   make atualizar-testes   copia os dados de Produção para Testes
@@ -17,7 +18,7 @@
 ARGS ?=
 AMBIENTE ?=
 
-.PHONY: all executar testar cobertura executavel limpar diagnostico atualizar-testes
+.PHONY: all executar testar cobertura executavel distribuir limpar diagnostico atualizar-testes
 
 all: testar
 
@@ -34,6 +35,8 @@ cobertura:
 	scripts\cobertura.bat
 executavel:
 	scripts\gerar_executavel.bat $(AMBIENTE)
+distribuir:
+	scripts\distribuir_executavel.bat
 limpar:
 	scripts\limpar.bat
 diagnostico:
@@ -78,6 +81,9 @@ diagnostico: $(PY)
 
 atualizar-testes: $(PY)
 	$(PY) -m chamados.atualizar_testes $(ARGS)
+
+distribuir:
+	@echo "A distribuição copia para o Z: da rede: rode scripts\\distribuir_executavel.bat no Windows." && false
 
 limpar:
 	rm -rf build dist docs/gerado .coverage

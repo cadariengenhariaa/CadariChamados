@@ -146,6 +146,7 @@ Todos rodam no terminal, a partir da pasta do repositório. Quem tem o `make` in
 | `scripts\cobertura.bat` | `make cobertura` | Roda os testes e mostra quanto do código eles cobrem (`docs\gerado\cobertura\index.html`) |
 | `scripts\gerar_executavel.bat testes` | `make executavel AMBIENTE=testes` | Gera o executável de Testes em `dist\` |
 | `scripts\gerar_executavel.bat producao` | `make executavel AMBIENTE=producao` | Gera o executável de Produção e o `.zip` da versão em `dist\` |
+| `scripts\distribuir_executavel.bat` | `make distribuir` | Copia o exe de Produção de `dist\` para `Z:\Biblioteca\Padronização\Cadari\Executaveis` e `Z:\Desenvolvimento\Executaveis`, guardando o anterior como `Abertura de Chamados (anterior).exe` |
 | `scripts\limpar.bat` | `make limpar` | Apaga as pastas geradas (`build\`, `dist\`, `docs\gerado\`) |
 | `scripts\diagnosticar_flowup.bat` | `make diagnostico` | Confere o ambiente, a pasta de dados e a integração com o FlowUp, sem alterar nada (Testes, a não ser com `set CHAMADOS_AMBIENTE=producao`) |
 | `scripts\atualizar_testes.bat` | `make atualizar-testes` | Copia os dados de Produção para o ambiente de Testes (pede confirmação) |
@@ -159,7 +160,7 @@ Toda versão passa primeiro por Testes e só depois vai para Produção ([docs/a
 1. Confira se a versão em `src\chamados\__init__.py` e a primeira entrada do `CHANGELOG.md` são a mesma.
 2. Na `develop`, rode `scripts\gerar_executavel.bat testes`. Sai `dist\Abertura de Chamados (TESTES).exe`; copie para `Z:\Biblioteca\Padronização\Cadari\Executaveis\Testes` e faça o checklist de validação.
 3. Validado, na `main` rode `scripts\gerar_executavel.bat producao`. O programa sai em `dist\Abertura de Chamados.exe` (um arquivo único) e o pacote para a Release em `dist\CadariChamados-vX.Y.Z.zip`.
-4. Anexe o `.zip` na Release do GitHub e copie o `.exe` para `Z:\Biblioteca\Padronização\Cadari\Executaveis`. Passo a passo da distribuição em [docs/desenvolvimento.md](docs/desenvolvimento.md#distribuir-para-a-equipe).
+4. Anexe o `.zip` na Release do GitHub e rode `scripts\distribuir_executavel.bat`, que copia o `.exe` para `Z:\Biblioteca\Padronização\Cadari\Executaveis` e `Z:\Desenvolvimento\Executaveis`. Passo a passo da distribuição em [docs/desenvolvimento.md](docs/desenvolvimento.md#distribuir-para-a-equipe).
 
 ## Estrutura do repositório
 
