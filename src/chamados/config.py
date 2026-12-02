@@ -147,6 +147,9 @@ FLOWUP_PADRAO = {
     },
     "status_final": "Finalizadas",
     "timeout_segundos": 30,
+    # Responsável padrão de cada equipe (categorias.AREAS): {"TI": "e-mail", "BIM": "e-mail"}.
+    # O e-mail precisa ser o de uma pessoa da lista da equipe. Vazio = sem responsável padrão.
+    "responsaveis_padrao": {},
 }
 
 

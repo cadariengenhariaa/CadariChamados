@@ -15,3 +15,17 @@ FERRAMENTAS = {
                    "Rede e VPN", "FlowUp", "Computador e periféricos", "E-mail e comunicação", "Licenças", "Outros"],
     "Outros": ["Outros"],
 }
+
+# Equipe que atende cada categoria. O responsável padrão de cada equipe é a pessoa da lista da
+# equipe com o e-mail configurado em "responsaveis_padrao" no config.json (docs/configuracao.md).
+# Categoria fora daqui (Office e Outros) não tem responsável padrão e fica para a triagem.
+AREAS = {
+    "Suporte TI": "TI",
+    "Revit": "BIM",
+    "Dynamo": "BIM",
+    "AutoCAD": "BIM",
+}
+
+
+def area(categoria):
+    return AREAS.get(categoria, "")

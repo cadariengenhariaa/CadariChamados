@@ -19,7 +19,9 @@ import customtkinter
 
 from chamados import formularios, verificacao
 from chamados.config import URGENCIA_PADRAO, usuario_atual
-from chamados.servico import ErroIntegracao, registrar_formulario
+from chamados.database import atualizar_chamado_db
+from chamados.equipe import responsavel_padrao
+from chamados.servico import ErroIntegracao, registrar_formulario, sincronizar_tarefa
 from chamados.interface import dialogos, tema
 from chamados.interface.comum import Trilha, seletor_data
 
@@ -678,9 +680,28 @@ class TelaFormulario(customtkinter.CTkFrame):
         if falhas:
             dialogos.mensagem("Anexos", f"O chamado {protocolo} foi registrado, mas estes arquivos não puderam ser "
                                         f"copiados para a rede: {', '.join(falhas)}.\n\nMande-os ao TI por outro meio.")
+        self.app.avisar(f"Chamado {protocolo} registrado. " + self._encaminhar(protocolo))
         self.app.tela_chamados.recarregar()
-        self.app.avisar(f"Chamado {protocolo} registrado. Aguardando triagem.")
         self.mostrar_confirmacao(protocolo)
+
+    def _encaminhar(self, protocolo):
+        """
+        Com responsável padrão para a categoria do formulário (ex.: TI), o chamado já sai com ele e
+        a tarefa é criada no FlowUp, como no chamado regular. Sem padrão, fica para a triagem.
+        """
+        responsavel = responsavel_padrao(self.formulario.categoria)
+        if responsavel not in self.app.nomes_map:
+            return "Aguardando triagem."
+        solicitante = self.respostas.get("solicitante") or ""
+        status = self.app.status_nomes[0] if self.app.status_nomes else ""
+        atualizar_chamado_db(protocolo, solicitante, responsavel, datetime.now().strftime("%Y-%m-%d"), status, "",
+                             usuario_atual())
+        try:
+            return f"Responsável: {responsavel}. " + sincronizar_tarefa(protocolo, self.app.nomes_map)
+        except ErroIntegracao as e:
+            logging.error("Integração (%s): %s", protocolo, e)
+            return (f"Responsável: {responsavel}. Tarefa pendente no FlowUp: abra o chamado em Chamados e salve "
+                    "de novo para tentar outra vez.")
 
     def _colar(self, evento):
         """Ctrl+V na etapa dos anexos cola o print copiado."""

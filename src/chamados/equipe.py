@@ -120,4 +120,32 @@ def carregar_equipe(sincronizar=True, timeout=None):
             logging.warning("Equipe não sincronizada com o FlowUp: %s", usuarios)
             mensagem = "FlowUp indisponível; usando a lista salva."
 
+    global EQUIPE
+    EQUIPE = atuais
     return {p["Name"]: p["Id"] for p in atuais}, mensagem
+
+
+# Lista carregada na abertura (com os e-mails), usada pelo responsável padrão
+EQUIPE = []
+
+
+def nome_por_email(lista, email):
+    """Nome da pessoa da lista com esse e-mail (sem diferenciar maiúscula). "" se ninguém tiver."""
+    alvo = str(email or "").strip().lower()
+    if not alvo:
+        return ""
+    return next((p["Name"] for p in lista if str(p.get("Email") or "").strip().lower() == alvo), "")
+
+
+def responsavel_padrao(categoria, lista=None, emails=None):
+    """
+    Responsável padrão de um chamado da categoria: a pessoa com o e-mail configurado para a
+    equipe da categoria (TI ou BIM). "" quando a categoria não tem equipe, o e-mail não está
+    configurado ou ninguém da lista tem esse e-mail (aí o chamado fica para a triagem).
+    """
+    from chamados.categorias import area
+    if emails is None:
+        from chamados.config import carregar_config_flowup
+        emails = carregar_config_flowup().get("responsaveis_padrao") or {}
+    equipe = area(categoria)
+    return nome_por_email(EQUIPE if lista is None else lista, emails.get(equipe)) if equipe else ""
