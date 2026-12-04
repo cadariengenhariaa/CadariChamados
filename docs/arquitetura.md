@@ -41,14 +41,15 @@ flowchart LR
 | `src/chamados/instancia.py` | Instância única: mutex do Windows por ambiente (Testes e Produção podem ficar abertos juntos, mas nenhum duas vezes) e busca da janela já aberta para trazê-la para frente. |
 | `src/chamados/preferencias.py` | Tema e zoom de cada pessoa, gravados no computador dela (`%LOCALAPPDATA%\ControleChamados`). |
 | `src/chamados/janela.py` | Abre a janela (pywebview + WebView2) e faz a ponte com as telas: cada método público da classe `Api` vira uma função em `window.pywebview.api` no JavaScript. Faz a carga inicial em segundo plano e devolve os dados prontos (listas, formulários em JSON, chamados, detalhes). Também mostra a caixa "Programa já aberto" (`aviso_sem_janela`). |
-| `src/chamados/web/index.html` | Página única da janela: tela de carregamento, topo com abas, área das telas, barra de avisos e rodapé. |
+| `src/chamados/web/index.html` | Página única da janela principal: topo com abas, área das telas, barra de avisos e rodapé. |
 | `src/chamados/web/estilo.css` | Identidade visual: cores dos temas claro e escuro, fonte Franklin Gothic Book, título com listra, rodapé diagonal, botões, campos e o zoom. As telas se reorganizam pela largura (uma ou duas colunas, colunas da lista que saem antes de cortar). |
 | `src/chamados/web/base.js` | Peças comuns: criação dos elementos, chamada à `Api`, caixas de mensagem e confirmação (modais, com a identidade visual da Cadari), barra de avisos e título com listra. |
 | `src/chamados/web/lista.js` | Lista suspensa que completa enquanto se digita, como no Excel (`completar`). |
 | `src/chamados/web/novo.js` | Tela "O que você precisa?" (um cartão para o chamado regular e um para cada formulário do catálogo) e o chamado regular. |
 | `src/chamados/web/formulario.js` | Tela genérica de formulário em etapas: desenha qualquer definição de `formularios`, valida ao avançar (pelo Python), mostra o resumo e a confirmação. |
 | `src/chamados/web/chamados.js` | Aba "Chamados" (lista, filtros, detalhes, salvar, excluir e exportar). |
-| `src/chamados/web/app.js` | Abertura (barra de progresso), abas, tema escuro, zoom e verificação do computador. |
+| `src/chamados/web/carregamento.html` | Tela de carregamento: uma janela própria, pequena, de tamanho fixo, sem barra de título e no tema da pessoa. Enquanto ela mostra o progresso, a janela principal monta as telas escondida e só aparece pronta. |
+| `src/chamados/web/app.js` | Montagem da janela principal, abas, tema escuro, zoom e verificação do computador. |
 | `src/chamados/web/aviso.html` | Caixa de aviso quando a janela principal não vai abrir (programa já aberto). |
 | `src/chamados/diagnostico_flowup.py` | Verificação da integração, para uso de quem mantém o sistema. Não faz parte do exe. Rodar com `scripts\diagnosticar_flowup.bat`. |
 | `src/chamados/atualizar_testes.py` | Copia os dados de Produção para Testes, apagando os vínculos com o FlowUp. Não faz parte do exe. Rodar com `scripts\atualizar_testes.bat`. |
@@ -67,7 +68,7 @@ Ctrl + rolagem do mouse (ou pinça no touchpad), Ctrl + / Ctrl - e Ctrl 0 para v
 
 ## Telas
 
-Uma janela só, com duas abas. Antes dela aparecem a tela de abertura do PyInstaller (`assets/tela_abertura.png`, enquanto o exe se descompacta) e a tela de carregamento do programa, que verifica o computador e lê o banco e a lista da equipe. Se a rede não responder, a janela abre mesmo assim e mostra o problema.
+Uma janela só, com duas abas. Antes dela aparecem a tela de abertura do PyInstaller (`assets/tela_abertura.png`, enquanto o exe se descompacta) e a tela de carregamento do programa, que verifica o computador e lê o banco e a lista da equipe. A tela de carregamento é uma janela pequena, de tamanho fixo, sem barra de título e no tema da pessoa; fechá-la com Alt+F4 cancela a abertura. A janela principal só aparece quando as telas estão montadas. Se a rede não responder, a janela abre mesmo assim e mostra o problema.
 
 ### Novo chamado: escolha (`web/novo.js`)
 Abre na tela "O que você precisa?", com um cartão para o **Chamado regular** e um para cada formulário do catálogo (hoje, **Relatar um problema**). Os formulários têm a trilha "Novo chamado > ..." para voltar. Trocar de aba não perde o que foi preenchido.

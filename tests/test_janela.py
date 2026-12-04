@@ -103,6 +103,46 @@ class TestApi(unittest.TestCase):
         with self.assertRaises(ValueError):
             api_pronta().resumo("nao_existe", {})
 
+    def test_carregamento_espera_a_janela_principal_montar(self):
+        api = janela.Api()
+        self.assertEqual((api.progresso()["carregado"], api.progresso()["pronto"]), (False, False))
+        api._resultado, api._carregado_em = ("ok", None), janela.time.monotonic()
+        self.assertEqual((api.progresso()["carregado"], api.progresso()["pronto"]), (True, False))
+        api.janela_pronta()
+        self.assertTrue(api.progresso()["pronto"])
+
+    def test_carregamento_nao_espera_para_sempre_a_principal(self):
+        api = janela.Api()
+        api._resultado = ("ok", None)
+        api._carregado_em = janela.time.monotonic() - janela.ESPERA_PRINCIPAL - 1
+        self.assertTrue(api.progresso()["pronto"])
+
+    def test_abrir_principal_mostra_uma_vez_e_fecha_o_carregamento(self):
+        from unittest import mock
+        api = janela.Api()
+        api._janela, api._carregamento = mock.Mock(), mock.Mock()
+        api.abrir_principal()
+        api.abrir_principal()
+        api._janela.show.assert_called_once()
+        api._carregamento.destroy.assert_called_once()
+        api._carregamento_fechado()  # o fechamento da tela de carregamento não derruba a principal
+        api._janela.destroy.assert_not_called()
+
+    def test_fechar_o_carregamento_antes_do_fim_encerra(self):
+        from unittest import mock
+        api = janela.Api()
+        api._janela = mock.Mock()
+        api._carregamento_fechado()
+        api._janela.destroy.assert_called_once()
+        api.abrir_principal()
+        api._janela.show.assert_not_called()
+
+    def test_pagina_de_carregamento_com_o_tema(self):
+        pagina = janela.pagina_carregamento("escuro")
+        self.assertIn('data-tema="escuro"', pagina)
+        self.assertNotIn("{{", pagina)
+        self.assertIn("AMBIENTE DE TESTES", pagina)
+
     def test_preferencia_desconhecida_e_ignorada(self):
         from unittest import mock
         with mock.patch("chamados.preferencias.salvar_preferencia") as salvar:

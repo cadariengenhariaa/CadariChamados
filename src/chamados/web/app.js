@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Abertura e moldura da janela: tela de carregamento, topo com as abas, tema escuro,
+ * Abertura e moldura da janela: montagem das telas, topo com as abas, tema escuro,
  * zoom, verificação do computador e barra de avisos.
  *
  * Zoom: Ctrl + rolagem do mouse (ou pinça no touchpad), Ctrl + / Ctrl - e Ctrl 0 para voltar
@@ -14,53 +14,34 @@ const App = {
   formularios: {},
   zoom: 1,
 
-  /* --- carregamento --- */
+  /* --- abertura ---
+   * A janela principal começa escondida, atrás da tela de carregamento (carregamento.html, uma
+   * janela própria). Ela espera a carga dos dados, monta as telas e avisa o Python, que a mostra
+   * pronta e chama aoAbrir(). Nada aqui pode esperar a pessoa clicar: a janela ainda não aparece. */
   async iniciar() {
     const api = window.pywebview.api;
-    const tela = document.getElementById("carregamento");
     try {
       const m = await api.marca();
-      const img = tela.querySelector(".marca");
-      if (m.negativa) {
-        img.src = m.negativa;
-        img.hidden = false;
-        document.querySelector("#app .topo .marca").src = m.negativa;
-      }
-      const assinatura = tela.querySelector(".assinatura");
-      assinatura.textContent = `Cadari Engenharia  |  versão ${m.versao}` + (m.em_testes ? "  |  AMBIENTE DE TESTES" : "");
-      assinatura.classList.toggle("testes", m.em_testes);
+      if (m.negativa) document.querySelector("#app .topo .marca").src = m.negativa;
     } catch (e) { /* sem a marca a abertura continua */ }
-
-    const barra = tela.querySelector(".barra > div");
-    const texto = tela.querySelector(".texto");
-    const porcento = tela.querySelector(".porcento");
-    const demora = tela.querySelector(".demora");
-    let valor = 0;
-    for (;;) {
-      const p = await api.progresso();
-      valor = valor < p.fracao ? valor + Math.max(0.01, (p.fracao - valor) * 0.35) : valor;
-      valor = Math.min(valor, 1);
-      barra.style.width = `${valor * 100}%`;
-      porcento.textContent = `${Math.round(valor * 100)}%`;
-      texto.textContent = p.texto;
-      demora.textContent = !p.pronto && p.parado > 15
-        ? `Esta etapa está demorando (${p.parado} s). Normalmente é a rede: confira o drive Z: e a internet. ` +
-          "Se não avançar, feche o programa e abra um chamado de Suporte TI."
-        : "";
-      if (p.pronto && valor >= p.fracao - 0.01) break;
-      await new Promise(r => setTimeout(r, 70));
+    while (!(await api.progresso()).carregado) await new Promise(r => setTimeout(r, 150));
+    try {
+      Estado.dados = await api.dados_iniciais();
+      this.montar();
+    } catch (e) {
+      this._falha = e;
+      api.registrar_erro_js(`Abertura: ${e && (e.stack || e.message || e)}`);
     }
-    barra.style.width = "100%";
-    porcento.textContent = "100%";
-    texto.textContent = "Pronto";
+    api.janela_pronta();
+  },
 
-    Estado.dados = await chamar("dados_iniciais");
-    if (!Estado.dados) return;
-    this.montar();
-    await new Promise(r => setTimeout(r, 200));
-    tela.classList.add("saindo");
-    setTimeout(() => tela.remove(), 300);
-
+  /* A janela acabou de aparecer: agora sim, mensagens e o resultado da verificação. */
+  aoAbrir() {
+    if (this._falha || !Estado.dados) {
+      const texto = (this._falha && (this._falha.message || String(this._falha))) || "os dados não carregaram";
+      mensagem("Erro inesperado", `${texto}\n\nO detalhe foi gravado no log do programa.`);
+      return;
+    }
     const v = Estado.dados.verificacao;
     if (v.erros) this.abrirVerificacao(v.itens, v.relatorio);
     else if (v.avisos.length) {

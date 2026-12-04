@@ -110,32 +110,6 @@ em, i { font-style: normal; } /* sem itálico */
 }
 
 /* ------------------------------------------------------------------ */
-/* Tela de carregamento                                                 */
-/* ------------------------------------------------------------------ */
-#carregamento {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  background: var(--azul);
-  color: var(--cinza);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  transition: opacity .25s ease;
-}
-#carregamento.saindo { opacity: 0; pointer-events: none; }
-#carregamento .caixa { width: min(464px, 86%); }
-#carregamento .marca { display: block; height: 66px; margin: 0 auto 30px; }
-#carregamento .linha-dourada { height: 2px; background: var(--dourado); margin-bottom: 14px; }
-#carregamento .etapa { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
-#carregamento .barra { height: 10px; background: var(--cinza); border-radius: 2px; overflow: hidden; }
-#carregamento .barra > div { height: 100%; width: 0; background: var(--dourado); transition: width .35s ease; }
-#carregamento .demora { color: var(--dourado); font-size: 13px; margin-top: 12px; min-height: 36px; line-height: 1.4; }
-#carregamento .assinatura { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: #8FA9B3; }
-#carregamento .assinatura.testes { color: var(--testes); font-weight: 700; }
-
-/* ------------------------------------------------------------------ */
 /* Estrutura da janela                                                  */
 /* ------------------------------------------------------------------ */
 #app {

@@ -4,6 +4,7 @@
   Cada tela é montada pelo JavaScript: base.js (peças comuns), lista.js (lista suspensa),
   novo.js (escolha e chamado regular), formulario.js (formulários em etapas),
   chamados.js (lista e detalhes) e app.js (abertura, topo, zoom e tema).
+  A tela de carregamento é outra janela (carregamento.html); esta abre escondida e aparece pronta.
 -->
 <html lang="pt-BR">
 <head>
@@ -13,17 +14,6 @@
 </head>
 <body>
   <div id="raiz">
-    <div id="carregamento">
-      <div class="caixa">
-        <img class="marca" alt="Controle de Chamados" hidden>
-        <div class="linha-dourada"></div>
-        <div class="etapa"><span class="texto">Iniciando</span><span class="porcento">0%</span></div>
-        <div class="barra"><div></div></div>
-        <div class="demora"></div>
-      </div>
-      <div class="assinatura">Cadari Engenharia</div>
-    </div>
-
     <div id="app" hidden>
       <header class="topo">
         <img class="marca" alt="Controle de Chamados">

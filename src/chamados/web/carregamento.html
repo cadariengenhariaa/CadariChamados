@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--
+  Tela de carregamento: uma janela pequena, de tamanho fixo e sem barra de título, que aparece
+  enquanto o programa confere o computador e lê os dados. A janela principal é montada escondida
+  e só aparece quando estiver pronta (janela.py).
+  janela.abrir() troca {{tema}}, {{marca}}, {{assinatura}} e {{testes}} e abre esta página sozinha,
+  por isso o estilo fica aqui dentro.
+-->
+<html lang="pt-BR" data-tema="{{tema}}">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { --fundo: #10475C; --texto: #F1F2F2; --trilho: #F1F2F2; --apagado: #8FA9B3; --listra: #17546C; color-scheme: light; }
+    [data-tema="escuro"] { --fundo: #08141A; --texto: #E8ECED; --trilho: #1C2F39; --apagado: #74888F; --listra: #0F2029; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fundo); color: var(--texto);
+                 font-family: "Franklin Gothic Book", "Libre Franklin", "Segoe UI", Arial, sans-serif; font-size: 13px;
+                 -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+    body { display: flex; flex-direction: column; }
+    .caixa { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 44px; }
+    .marca { display: block; height: 54px; margin: 0 auto 24px; }
+    .linha-dourada { height: 2px; background: #BCA985; margin-bottom: 12px; }
+    .etapa { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .etapa .texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .barra { height: 8px; background: var(--trilho); border-radius: 2px; overflow: hidden; }
+    .barra > div { height: 100%; width: 0; background: #BCA985; transition: width .35s ease; }
+    .demora { color: #BCA985; font-size: 12px; margin-top: 10px; min-height: 34px; line-height: 1.4; }
+    .assinatura { text-align: center; font-size: 11.5px; color: var(--apagado); padding-bottom: 10px; }
+    .assinatura.testes { color: #D9480F; font-weight: 700; }
+    .rodape { height: 10px; flex: none; background-color: var(--fundo);
+              background-image: repeating-linear-gradient(135deg, var(--listra) 0 1px, transparent 1px 4.95px); }
+  </style>
+</head>
+<body>
+  <div class="caixa">
+    <img class="marca" src="{{marca}}" alt="Controle de Chamados">
+    <div class="linha-dourada"></div>
+    <div class="etapa"><span class="texto">Iniciando</span><span class="porcento">0%</span></div>
+    <div class="barra"><div></div></div>
+    <div class="demora"></div>
+  </div>
+  <div class="assinatura {{testes}}">{{assinatura}}</div>
+  <div class="rodape"></div>
+  <script>
+    "use strict";
+    // Sem atalhos do navegador nesta janela (zoom, recarregar, imprimir)
+    document.addEventListener("keydown", e => { if (e.ctrlKey || e.key === "F5") e.preventDefault(); });
+    window.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+    document.addEventListener("contextmenu", e => e.preventDefault());
+
+    async function acompanhar() {
+      const api = window.pywebview.api;
+      const barra = document.querySelector(".barra > div");
+      const texto = document.querySelector(".texto");
+      const porcento = document.querySelector(".porcento");
+      const demora = document.querySelector(".demora");
+      let valor = 0;
+      for (;;) {
+        const p = await api.progresso();
+        valor = valor < p.fracao ? Math.min(1, valor + Math.max(0.01, (p.fracao - valor) * 0.35)) : valor;
+        barra.style.width = `${valor * 100}%`;
+        porcento.textContent = `${Math.round(valor * 100)}%`;
+        texto.textContent = p.texto;
+        demora.textContent = !p.carregado && p.parado > 15
+          ? `Esta etapa está demorando (${p.parado} s). Normalmente é a rede: confira o drive Z: e a internet. ` +
+            "Se não avançar, feche o programa (Alt+F4) e abra um chamado de Suporte TI."
+          : "";
+        if (p.pronto && valor >= p.fracao - 0.01) break;
+        await new Promise(r => setTimeout(r, 70));
+      }
+      barra.style.width = "100%";
+      porcento.textContent = "100%";
+      texto.textContent = "Pronto";
+      await new Promise(r => setTimeout(r, 250));
+      api.abrir_principal();
+    }
+    window.addEventListener("pywebviewready", acompanhar);
+  </script>
+</body>
+</html>

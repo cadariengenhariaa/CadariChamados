@@ -8,6 +8,7 @@ Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma en
 - Telas refeitas em HTML e CSS, numa janela com o motor do Edge (pywebview + WebView2), no lugar do CustomTkinter. A aparência e o funcionamento são os mesmos; decisão em `design/decisoes/0005-interface-pywebview.md`.
 - Zoom sem falhas no desenho: a janela não fica mais "craquelada" nem mostra o que está atrás enquanto o zoom muda. Vai de 70% a 180%, e as telas se reorganizam pela largura (uma coluna, colunas da lista que saem, filtros que quebram de linha) em vez de limitar o zoom.
 - A janela não trava mais enquanto o programa fala com o FlowUp ou com a pasta da rede: o botão mostra "Registrando...", "Salvando..." etc. e o resto continua respondendo.
+- Tela de carregamento numa janela pequena, de tamanho fixo e no centro do monitor onde está o mouse, sem a barra com minimizar, maximizar e fechar, e no tema escolhido (no escuro, não fica mais azul). A janela principal aparece já pronta, no tamanho de sempre.
 - Os filtros da aba Chamados se aplicam sozinhos, sem botão; a busca espera a pessoa parar de digitar.
 - O executável ficou menor (cerca de 24 MB).
 

@@ -49,6 +49,9 @@ ETAPAS_CARREGAMENTO = {
     "banco": "Abrindo o banco de chamados", "lista_equipe": "Lendo a lista da equipe",
     "configuracao": "Lendo a configuração", "conexao_flowup": "Testando a conexão com o FlowUp",
 }
+TAMANHO_CARREGAMENTO = (560, 340)
+ESPERA_PRINCIPAL = 15  # segundos que a tela de carregamento espera a principal montar, depois da carga
+FUNDO_JANELA = {"claro": "#10475C", "escuro": "#08141A"}  # cor da janela antes de a página aparecer
 
 
 # ---------------------------------------------------------------------------
@@ -152,7 +155,12 @@ class Api:
     """
 
     def __init__(self):
-        self._janela = None
+        self._janela = None             # janela principal (montada escondida durante a carga)
+        self._carregamento = None       # janela pequena da tela de carregamento
+        self._principal_pronta = None   # momento em que a principal terminou de montar as telas
+        self._carregado_em = None       # momento em que a carga dos dados terminou
+        self._aberta = False
+        self._trava_abertura = threading.Lock()
         self._etapa = (0.02, "Iniciando")
         self._etapa_inicio = time.monotonic()
         self._resultado = None
@@ -192,12 +200,46 @@ class Api:
         if not self._status_nomes:
             self._status_nomes = list(FLOWUP_PADRAO["status"])
             self._status_final = FLOWUP_PADRAO["status_final"]
+        self._carregado_em = time.monotonic()
 
     def progresso(self):
-        """Etapa atual da carga, para a barra da tela de carregamento."""
+        """
+        Etapa atual da carga. carregado: os dados estão prontos (a janela principal já pode montar
+        as telas). pronto: a principal também terminou de montar, e a tela de carregamento pode
+        dar lugar a ela. Se a principal não avisar em ESPERA_PRINCIPAL segundos, abre assim mesmo.
+        """
         fracao, texto = self._etapa
+        carregado = self._resultado is not None
+        pronto = carregado and (self._principal_pronta is not None
+                                or time.monotonic() - (self._carregado_em or time.monotonic()) > ESPERA_PRINCIPAL)
         return {"fracao": fracao, "texto": texto, "parado": round(time.monotonic() - self._etapa_inicio),
-                "pronto": self._resultado is not None}
+                "carregado": carregado, "pronto": pronto}
+
+    def janela_pronta(self):
+        """A janela principal (ainda escondida) terminou de montar as telas."""
+        self._principal_pronta = time.monotonic()
+
+    def abrir_principal(self):
+        """Fecha a tela de carregamento e mostra a janela principal, já montada."""
+        with self._trava_abertura:
+            if self._aberta:
+                return
+            self._aberta = True
+        if self._janela:
+            self._janela.show()
+            self._janela.run_js("typeof App !== 'undefined' && App.aoAbrir()")  # const App não fica em window
+        if self._carregamento:
+            self._carregamento.destroy()
+
+    def _carregamento_fechado(self):
+        """Tela de carregamento fechada pela pessoa (Alt+F4) antes de terminar: encerra o programa."""
+        with self._trava_abertura:
+            if self._aberta:
+                return
+            self._aberta = True
+        logging.info("Abertura cancelada: a tela de carregamento foi fechada antes de terminar.")
+        if self._janela:
+            self._janela.destroy()
 
     @_registrar_falhas
     def dados_iniciais(self):
@@ -234,7 +276,7 @@ class Api:
         }
 
     def marca(self):
-        """Marca do programa (data URI), já na tela de carregamento."""
+        """Marca do programa (data URI), para o topo da janela principal."""
         return {"negativa": imagem_assets("marca_chamados_negativa.png"), "em_testes": EM_TESTES, "versao": VERSAO}
 
     def salvar_preferencia(self, chave, valor):
@@ -500,23 +542,67 @@ class Api:
 # ---------------------------------------------------------------------------
 # Abertura
 # ---------------------------------------------------------------------------
-def _tamanho_inicial():
-    """Janela grande, mas que cabe na tela (com folga para a barra de tarefas)."""
+def _tela_do_mouse():
+    """
+    Monitor onde está o mouse (onde a pessoa abriu o programa). As janelas abrem no centro dele:
+    sem o monitor, a janela sem borda da tela de carregamento abriria no canto da tela.
+    """
     try:
-        tela = webview.screens[0]
-        return min(1480, tela.width - 60), min(920, tela.height - 100)
+        import ctypes.wintypes
+        telas = webview.screens
+        ponto = ctypes.wintypes.POINT()
+        ctypes.windll.user32.GetCursorPos(ctypes.byref(ponto))
+        for tela in telas:
+            if tela.x <= ponto.x < tela.x + tela.width and tela.y <= ponto.y < tela.y + tela.height:
+                return tela
+        return telas[0]
     except Exception:
+        return None
+
+
+def _tamanho_inicial(tela):
+    """Janela grande, mas que cabe na tela (com folga para a barra de tarefas)."""
+    if tela is None:
         return 1400, 860
+    return min(1480, tela.width - 60), min(920, tela.height - 100)
+
+
+def pagina_carregamento(tema):
+    """HTML da tela de carregamento, com o tema da pessoa, a marca e a assinatura já no lugar."""
+    import html
+    with open(os.path.join(PASTA_WEB, "carregamento.html"), encoding="utf-8") as f:
+        conteudo = f.read()
+    assinatura = f"Cadari Engenharia  |  versão {VERSAO}" + ("  |  AMBIENTE DE TESTES" if EM_TESTES else "")
+    return (conteudo.replace("{{tema}}", tema)
+            .replace("{{marca}}", imagem_assets("marca_chamados_negativa.png"))
+            .replace("{{assinatura}}", html.escape(assinatura))
+            .replace("{{testes}}", "testes" if EM_TESTES else ""))
 
 
 def abrir():
-    """Abre a janela principal e só volta quando ela é fechada."""
+    """
+    Abre o programa e só volta quando a janela principal é fechada.
+
+    Primeiro aparece a tela de carregamento: pequena, de tamanho fixo, sem barra de título e com
+    o tema da pessoa. Enquanto isso a janela principal monta as telas escondida e só aparece
+    pronta (Api.abrir_principal).
+    """
     api = Api()
-    largura, altura = _tamanho_inicial()
+    tema = preferencias.tema_salvo()
+    tela = _tela_do_mouse()
+    largura, altura = TAMANHO_CARREGAMENTO
+    # Mesmo título da principal: abrir o programa de novo traz esta janela para frente (instancia.py)
+    api._carregamento = webview.create_window(
+        TITULO, html=pagina_carregamento(tema), js_api=api, width=largura, height=altura, screen=tela,
+        resizable=False, frameless=True, easy_drag=False, background_color=FUNDO_JANELA.get(tema, "#10475C"))
+    api._carregamento.events.closed += api._carregamento_fechado
+    api._carregamento.events.maximized += api._carregamento.restore  # Win+↑ não aumenta a tela de carregamento
+
+    largura, altura = _tamanho_inicial(tela)
     api._janela = webview.create_window(
-        TITULO, url=os.path.join(PASTA_WEB, "index.html"), js_api=api, width=largura, height=altura,
-        min_size=(1024, 640), background_color="#10475C", text_select=True)
-    # A carga começa junto com a janela: a tela de carregamento acompanha pelo progresso()
+        TITULO, url=os.path.join(PASTA_WEB, "index.html"), js_api=api, width=largura, height=altura, screen=tela,
+        min_size=(1024, 640), hidden=True, background_color=FUNDO_JANELA.get(tema, "#10475C"), text_select=True)
+    # A carga começa junto com as janelas: a tela de carregamento acompanha pelo progresso()
     threading.Thread(target=api._carregar, daemon=True).start()
     webview.start(gui="edgechromium", icon=recurso("icone.ico"), debug=os.environ.get("CHAMADOS_DEBUG") == "1")
 
