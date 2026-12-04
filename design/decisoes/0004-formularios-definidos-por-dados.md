@@ -9,7 +9,7 @@ O Novo chamado tinha um formulário só, com categoria, assunto, tema e descriç
 ## Decisão
 
 - Cada formulário é uma definição em Python (`src/chamados/formularios/<nome>.py`): etapas, grupos e campos com tipo, obrigatoriedade, opções e condições de exibição.
-- Um módulo do núcleo (`chamados.formularios`) aplica as regras para qualquer formulário: exibição condicional, validação, texto e HTML da descrição e conversão nas colunas do chamado. Uma tela genérica (`interface/formulario.py`) desenha qualquer definição.
+- Um módulo do núcleo (`chamados.formularios`) aplica as regras para qualquer formulário: exibição condicional, validação, texto e HTML da descrição e conversão nas colunas do chamado. Uma tela genérica (`interface/formulario.py`; desde a decisão 0005, `web/formulario.js`) desenha qualquer definição.
 - As respostas vão em JSON na coluna nova `respostas`, junto com o id e a versão do formulário. As colunas de sempre (tema, categoria, assunto, descrição, urgência) continuam preenchidas, para a lista, os filtros, o FlowUp e os exes antigos funcionarem sem mudança.
 - O chamado regular continua com a tela própria e vira um cartão da tela de escolha, ao lado de Relatar um problema.
 - Chamados abertos por formulário entram sem responsável e seguem a triagem normal.

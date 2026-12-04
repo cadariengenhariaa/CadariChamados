@@ -23,7 +23,7 @@ flowchart LR
     APP -->|registra| LG
 ```
 
-É um programa de desktop em Python (CustomTkinter), distribuído como um único `.exe` gerado pelo PyInstaller. Não existe servidor: cada pessoa roda a própria cópia do exe, e todas as cópias usam a mesma pasta de dados na rede.
+É um programa de desktop em Python, distribuído como um único `.exe` gerado pelo PyInstaller. A janela é do Windows e mostra telas em HTML, CSS e JavaScript pelo motor do Edge (WebView2, que já vem no Windows 10 e 11), através do pywebview. Por que essa escolha: `design/decisoes/0005-interface-pywebview.md`. Não existe servidor: cada pessoa roda a própria cópia do exe, e todas as cópias usam a mesma pasta de dados na rede.
 
 ## Módulos
 
@@ -39,34 +39,44 @@ flowchart LR
 | `src/chamados/servico.py` | Regras da integração: montar os dados (título com `[TESTE]` no ambiente de Testes), criar ou atualizar a tarefa, excluir chamado e tarefa, e registrar os chamados abertos por formulário (`registrar_formulario`). |
 | `src/chamados/verificacao.py` | Verificação do computador: ambiente, pasta da rede, gravação, banco, lista da equipe, configuração e conexão com o FlowUp. Trava de uma verificação por vez (`iniciar_verificacao` / `concluir_verificacao`). |
 | `src/chamados/instancia.py` | Instância única: mutex do Windows por ambiente (Testes e Produção podem ficar abertos juntos, mas nenhum duas vezes) e busca da janela já aberta para trazê-la para frente. |
-| `src/chamados/interface/app.py` | Janela principal: carregamento em segundo plano, topo com abas, tema escuro, zoom (limitado ao que cabe na janela) e botão "Verificar computador". |
-| `src/chamados/interface/rolagem.py` | Área com rolagem que só aparece quando a tela não cabe na altura (zoom alto ou janela pequena). |
-| `src/chamados/interface/carregamento.py` | Tela de carregamento com a barra de progresso. |
-| `src/chamados/interface/janela_verificacao.py` | Resultado da verificação do computador, com relatório para copiar. Modal; ao fechar, libera uma nova verificação. |
-| `src/chamados/interface/dialogos.py` | Base das janelas secundárias (`JanelaModal`: bloqueia a janela de baixo até ser fechada) e caixas de mensagem e confirmação com a identidade visual da Cadari, no lugar das caixas do Windows. |
-| `src/chamados/interface/escolha.py` | Tela "O que você precisa?" da aba Novo chamado: um cartão para o chamado regular e um para cada formulário do catálogo. |
-| `src/chamados/interface/novo_chamado.py` | Chamado regular (abertura e encaminhamento). |
-| `src/chamados/interface/formulario.py` | Tela genérica de formulário em etapas: desenha qualquer definição de `formularios`, valida ao avançar, mostra o resumo e a confirmação. |
-| `src/chamados/interface/lista_chamados.py` | Aba "Chamados" (lista, filtros, detalhes, excluir e exportar). |
-| `src/chamados/interface/comum.py` | Funções usadas por mais de uma tela (datas, ordenação de nomes, campo de calendário, trilha "Novo chamado > ..."). |
-| `src/chamados/interface/tema.py` | Identidade visual: cores (claro, escuro), fonte Franklin Gothic Book, título com listra, rodapé, botões e campos, e as listas suspensas que completam enquanto se digita (`completar`). |
+| `src/chamados/preferencias.py` | Tema e zoom de cada pessoa, gravados no computador dela (`%LOCALAPPDATA%\ControleChamados`). |
+| `src/chamados/janela.py` | Abre a janela (pywebview + WebView2) e faz a ponte com as telas: cada método público da classe `Api` vira uma função em `window.pywebview.api` no JavaScript. Faz a carga inicial em segundo plano e devolve os dados prontos (listas, formulários em JSON, chamados, detalhes). Também mostra a caixa "Programa já aberto" (`aviso_sem_janela`). |
+| `src/chamados/web/index.html` | Página única da janela: tela de carregamento, topo com abas, área das telas, barra de avisos e rodapé. |
+| `src/chamados/web/estilo.css` | Identidade visual: cores dos temas claro e escuro, fonte Franklin Gothic Book, título com listra, rodapé diagonal, botões, campos e o zoom. As telas se reorganizam pela largura (uma ou duas colunas, colunas da lista que saem antes de cortar). |
+| `src/chamados/web/base.js` | Peças comuns: criação dos elementos, chamada à `Api`, caixas de mensagem e confirmação (modais, com a identidade visual da Cadari), barra de avisos e título com listra. |
+| `src/chamados/web/lista.js` | Lista suspensa que completa enquanto se digita, como no Excel (`completar`). |
+| `src/chamados/web/novo.js` | Tela "O que você precisa?" (um cartão para o chamado regular e um para cada formulário do catálogo) e o chamado regular. |
+| `src/chamados/web/formulario.js` | Tela genérica de formulário em etapas: desenha qualquer definição de `formularios`, valida ao avançar (pelo Python), mostra o resumo e a confirmação. |
+| `src/chamados/web/chamados.js` | Aba "Chamados" (lista, filtros, detalhes, salvar, excluir e exportar). |
+| `src/chamados/web/app.js` | Abertura (barra de progresso), abas, tema escuro, zoom e verificação do computador. |
+| `src/chamados/web/aviso.html` | Caixa de aviso quando a janela principal não vai abrir (programa já aberto). |
 | `src/chamados/diagnostico_flowup.py` | Verificação da integração, para uso de quem mantém o sistema. Não faz parte do exe. Rodar com `scripts\diagnosticar_flowup.bat`. |
 | `src/chamados/atualizar_testes.py` | Copia os dados de Produção para Testes, apagando os vínculos com o FlowUp. Não faz parte do exe. Rodar com `scripts\atualizar_testes.bat`. |
 
-A regra de dependência é de cima para baixo: a interface usa o núcleo (`servico`, `database`, `equipe`, `verificacao`), o núcleo usa `flowup_api` e `config`, e nada do núcleo importa a interface. Assim os testes e o diagnóstico usam o núcleo sem abrir janela.
+A regra de dependência é de cima para baixo: as telas (`web/`) só falam com `janela.py`; `janela.py` usa o núcleo (`servico`, `database`, `equipe`, `verificacao`, `formularios`); o núcleo usa `flowup_api` e `config`, e nada do núcleo importa a interface. Assim os testes e o diagnóstico usam o núcleo sem abrir janela. As regras ficam no Python (validação dos formulários, montagem da tarefa, gravação); o JavaScript só desenha e decide quais campos aparecem.
+
+O pywebview roda cada chamada do JavaScript numa linha de execução própria. Por isso a rede (FlowUp, pasta Z:) não trava a janela: enquanto o chamado é registrado, o botão mostra "Registrando..." e o resto continua respondendo.
+
+### Zoom
+
+Ctrl + rolagem do mouse (ou pinça no touchpad), Ctrl + / Ctrl - e Ctrl 0 para voltar a 100%, de 70% a 180%. É a propriedade CSS `zoom` aplicada à página inteira: o motor do Edge redesenha a janela de uma vez, sem buracos e sem mostrar o que está atrás. As telas se reorganizam pela largura que sobra com container queries (que acompanham o zoom); quando a altura não basta, aparece a rolagem. O zoom do próprio WebView2 fica desligado (o programa intercepta o Ctrl + rolagem) para poder salvar o valor por pessoa e mostrá-lo na barra de baixo.
+
+### Para ver uma tela sem gerar o exe
+
+`scripts\executar.bat` abre o programa pelo código no ambiente de Testes. Com `set CHAMADOS_DEBUG=1` antes, a janela abre com as ferramentas de desenvolvedor do Edge (F12, inspecionar elemento, console).
 
 ## Telas
 
 Uma janela só, com duas abas. Antes dela aparecem a tela de abertura do PyInstaller (`assets/tela_abertura.png`, enquanto o exe se descompacta) e a tela de carregamento do programa, que verifica o computador e lê o banco e a lista da equipe. Se a rede não responder, a janela abre mesmo assim e mostra o problema.
 
-### Novo chamado: escolha (`interface/escolha.py`)
+### Novo chamado: escolha (`web/novo.js`)
 Abre na tela "O que você precisa?", com um cartão para o **Chamado regular** e um para cada formulário do catálogo (hoje, **Relatar um problema**). Os formulários têm a trilha "Novo chamado > ..." para voltar. Trocar de aba não perde o que foi preenchido.
 
-### Formulários em etapas (`interface/formulario.py`)
+### Formulários em etapas (`web/formulario.js`)
 Etapas numeradas com barra de progresso, um grupo por coluna, validação ao avançar, resumo com Editar e confirmação com o protocolo. Detalhes e como criar um formulário novo: [formularios.md](formularios.md).
 
-### Chamado regular (`interface/novo_chamado.py`)
-Duas colunas, sem rolagem na janela mínima (1180 x 700):
+### Chamado regular (`web/novo.js`)
+Duas colunas (uma só quando a janela fica estreita ou o zoom alto):
 
 | Coluna | Campos, na ordem de preenchimento |
 |---|---|
@@ -77,8 +87,8 @@ Duas colunas, sem rolagem na janela mínima (1180 x 700):
 - As categorias e os assuntos estão em `src/chamados/categorias.py` (ver [configuracao.md](configuracao.md#categorias-e-assuntos-do-formulário)).
 - A imagem anexada é copiada para `saida\anexos\` na pasta de dados com o nome `<protocolo>_<nome original>`. No banco fica o caminho relativo (`anexos\C034_print.png`).
 
-### Chamados (`interface/lista_chamados.py`)
-- Filtros por texto (protocolo ou tema), status, categoria e pessoa, e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
+### Chamados (`web/chamados.js`)
+- Filtros por texto (protocolo ou tema), status, categoria e pessoa, aplicados sozinhos (a busca espera a pessoa parar de digitar), e exportação para CSV (UTF-8 com BOM, abre direto no Excel) com todas as colunas do banco.
 - Painel de detalhes: título, resumo, descrição (ou, nos chamados de formulário, as respostas por etapa e um botão para cada anexo) e miniatura da imagem (clique abre no visualizador do Windows; a linha some quando não há anexo); Designado por e Responsável na mesma linha; Data de entrega, Status e Urgência na mesma linha; Observações da triagem; **Salvar** e **Excluir**.
 - O responsável é obrigatório para salvar, porque toda tarefa do FlowUp precisa de um.
 
@@ -176,4 +186,4 @@ Chamados gravados com os status antigos são convertidos ao abrir o programa (`d
 
 - **SQLite em pasta de rede.** Funciona para o volume atual (dezenas de chamados por ano, poucas gravações simultâneas), mas o SQLite não foi feito para acesso concorrente por rede. Evite deixar o banco aberto no DB Browser enquanto a equipe usa o programa e mantenha backup ([manutencao.md](manutencao.md#backup)).
 - **Token legível por quem acessa o Z:.** O `config.json` precisa ser lido pelo exe de cada pessoa. Quem tem acesso à pasta consegue ver o token.
-- **Interface e rede na mesma linha de execução.** As chamadas ao FlowUp travam a janela por alguns segundos (no máximo `timeout_segundos`).
+- **WebView2 obrigatório.** A janela usa o motor do Edge (WebView2 Runtime), que vem no Windows 10 e 11 atualizados. Num computador sem ele, o programa não abre e a mensagem de erro aparece com o log; a correção é instalar o "Microsoft Edge WebView2 Runtime" (instalador da Microsoft).

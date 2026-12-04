@@ -45,7 +45,7 @@ Todos os usuários trabalham sobre os mesmos dados, que ficam numa pasta da rede
 - **Equipe sincronizada:** a cada abertura, a lista de pessoas é atualizada com os usuários ativos do FlowUp.
 - **Verificação do computador:** na abertura e pelo botão "Verificar computador", o programa confere a pasta da rede, a permissão de gravação, o banco e a conexão com o FlowUp, e mostra o que falta quando algo não está certo. Só uma verificação roda por vez.
 - **Uma janela por vez:** o programa não abre duas vezes no mesmo computador (abrir de novo traz a janela que já está aberta), e as janelas secundárias (verificação, mensagens, confirmações) bloqueiam a principal até serem fechadas.
-- **Tema claro e escuro, e zoom:** a escolha fica salva por pessoa. O zoom (Ctrl + rolagem, Ctrl + / Ctrl -, Ctrl 0 volta a 100%) vai até onde as telas cabem na janela.
+- **Tema claro e escuro, e zoom:** a escolha fica salva por pessoa. O zoom (Ctrl + rolagem, Ctrl + / Ctrl -, Ctrl 0 volta a 100%) vai de 70% a 180%, sem falhas no desenho, e as telas se reorganizam para caber na janela.
 - **Teclado:** as listas completam o nome enquanto se digita ("He" vira Henrique) e Tab passa de um campo para o outro.
 - **Ambientes de Testes e Produção:** toda alteração é validada num exe de Testes, com dados e quadro do FlowUp próprios, antes de chegar à equipe ([docs/ambientes.md](docs/ambientes.md)).
 
@@ -86,8 +86,8 @@ Termos que aparecem daqui para baixo, para quem não programa no dia a dia.
 | Tecnologia | Para que é usada |
 |---|---|
 | Python 3.12 | Linguagem do programa (o 3.14 ainda não funciona com o PyInstaller neste projeto) |
-| CustomTkinter 5.2.2 | Telas |
-| tkcalendar 1.6.1 e babel 2.17.0 | Campos de data |
+| pywebview 6.2.1 | Janela do programa, com o motor do Edge (WebView2) |
+| HTML, CSS e JavaScript | Telas (`src/chamados/web/`), sem bibliotecas externas |
 | Pillow 11.3.0 | Imagens (marca, anexos) |
 | requests 2.32.5 | Chamadas à API do FlowUp |
 | pendulum 3.1.0 | Datas e fuso horário |
@@ -181,7 +181,9 @@ CadariChamados/
 │       ├── instancia.py            # instância única: o programa não abre duas vezes
 │       ├── diagnostico_flowup.py   # diagnóstico da integração (scripts\diagnosticar_flowup.bat)
 │       ├── atualizar_testes.py     # copia os dados de Produção para Testes (scripts\atualizar_testes.bat)
-│       └── interface/              # telas (CustomTkinter)
+│       ├── preferencias.py         # tema e zoom salvos por pessoa
+│       ├── janela.py               # abre a janela e liga as telas ao núcleo
+│       └── web/                    # telas (HTML, CSS e JavaScript)
 ├── tests/                          # testes automáticos (espelham src/chamados)
 ├── design/                         # especificação e decisões de design
 ├── assets/                         # marca, ícone e tela de abertura
@@ -244,7 +246,7 @@ Toda alteração segue o Processo de desenvolvimento do TI Cadari. Cada alteraç
 | `refactor` | Melhoria sem mudar comportamento | `[C0xx] refactor: extrair montagem da tarefa` |
 | `test` | Testes automáticos | `[C0xx] test: adicionar testes da lista da equipe` |
 | `style` | Formatação, sem mudar lógica | `[Sxx] style: padronizar indentação da interface` |
-| `chore` | Configuração e dependências | `[Sxx] chore: atualizar versão do customtkinter` |
+| `chore` | Configuração e dependências | `[Sxx] chore: atualizar versão do pywebview` |
 
 O título do commit usa verbo no infinitivo e completa a frase "Este commit vai...".
 

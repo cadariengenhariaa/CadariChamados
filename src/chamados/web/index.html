@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--
+  Telas do Controle de Chamados. Abre dentro da janela do programa (janela.py, pywebview + WebView2).
+  Cada tela é montada pelo JavaScript: base.js (peças comuns), lista.js (lista suspensa),
+  novo.js (escolha e chamado regular), formulario.js (formulários em etapas),
+  chamados.js (lista e detalhes) e app.js (abertura, topo, zoom e tema).
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Controle de Chamados</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div id="raiz">
+    <div id="carregamento">
+      <div class="caixa">
+        <img class="marca" alt="Controle de Chamados" hidden>
+        <div class="linha-dourada"></div>
+        <div class="etapa"><span class="texto">Iniciando</span><span class="porcento">0%</span></div>
+        <div class="barra"><div></div></div>
+        <div class="demora"></div>
+      </div>
+      <div class="assinatura">Cadari Engenharia</div>
+    </div>
+
+    <div id="app" hidden>
+      <header class="topo">
+        <img class="marca" alt="Controle de Chamados">
+        <div class="separador"></div>
+        <button class="aba" data-aba="novo">Novo chamado</button>
+        <button class="aba" data-aba="chamados">Chamados</button>
+        <div class="espaco"></div>
+        <button class="acao-topo" id="verificar"><span class="longo">Verificar computador</span><span class="curto">Verificar</span></button>
+        <label class="chave-tema"><span class="rotulo-chave">Tema escuro</span><input type="checkbox" id="tema-escuro"><span class="trilho"></span></label>
+      </header>
+      <div class="faixa"></div>
+      <main id="corpo"></main>
+      <div class="barra-status">
+        <span class="aviso" id="aviso"></span>
+        <span id="rotulo-zoom"></span>
+        <span id="usuario"></span>
+      </div>
+      <div class="rodape"></div>
+    </div>
+
+    <div id="camada"></div>
+    <div id="modais"></div>
+  </div>
+
+  <script src="base.js"></script>
+  <script src="lista.js"></script>
+  <script src="novo.js"></script>
+  <script src="formulario.js"></script>
+  <script src="chamados.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

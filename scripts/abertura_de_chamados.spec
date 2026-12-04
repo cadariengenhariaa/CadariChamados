@@ -32,10 +32,12 @@ a = Analysis(
     [os.path.join(PASTA_SRC, 'chamados', '__main__.py')],
     pathex=[PASTA_SRC],
     binaries=[],
-    datas=[(os.path.join(PASTA_PROJETO, 'assets'), 'assets'), (ARQUIVO_AMBIENTE, '.')],
-    # babel.numbers: exigido pelo tkcalendar.
-    # PIL._tkinter_finder: só faz falta se compilar fora do Windows; no Windows não atrapalha.
-    hiddenimports=['babel.numbers', 'PIL._tkinter_finder'],
+    # web: telas em HTML, CSS e JavaScript (janela.py as procura em chamados\web dentro do exe).
+    # O pywebview e o pythonnet (ponte com o WebView2 do Windows) têm receitas prontas no
+    # pyinstaller-hooks-contrib, que já levam as DLLs do WebView2.
+    datas=[(os.path.join(PASTA_PROJETO, 'assets'), 'assets'), (ARQUIVO_AMBIENTE, '.'),
+           (os.path.join(PASTA_SRC, 'chamados', 'web'), os.path.join('chamados', 'web'))],
+    hiddenimports=[],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

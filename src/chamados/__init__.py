@@ -14,7 +14,9 @@ Núcleo (sem interface):
     atualizar_testes.py ... copia os dados de Produção para Testes (python -m chamados.atualizar_testes)
     diagnostico_flowup.py ... diagnóstico da integração (python -m chamados.diagnostico_flowup)
 
-Interface (CustomTkinter): pasta interface/.
+Interface: janela.py (janela do Windows com o motor do Edge, via pywebview) e as telas
+em HTML, CSS e JavaScript na pasta web/.
+    preferencias.py .. tema e zoom de cada pessoa (no computador dela)
 Ponto de entrada: __main__.py (python -m chamados).
 Visão geral: docs/arquitetura.md
 """

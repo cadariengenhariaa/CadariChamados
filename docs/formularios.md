@@ -4,7 +4,7 @@ A aba **Novo chamado** abre na tela "O que você precisa?". Cada cartão leva a 
 
 | Cartão | O que abre | Para quê |
 |---|---|---|
-| Chamado regular | `interface/novo_chamado.py` (a tela de sempre) | Pedidos e atividades para a equipe: famílias, template, download de disciplinas |
+| Chamado regular | `web/novo.js` (a tela de sempre) | Pedidos e atividades para a equipe: famílias, template, download de disciplinas |
 | Relatar um problema | Formulário em etapas, definido em `src/chamados/formularios/relatar_problema.py` | Erro em programa, computador, rede ou acesso da Cadari |
 
 Os formulários em etapas são **definidos por dados**: o arquivo do formulário só diz quais etapas, grupos e campos existem. Quem desenha a tela, valida, grava e manda para o FlowUp é o mesmo código para todos. Criar um formulário novo não exige mexer nas telas.

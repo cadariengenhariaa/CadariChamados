@@ -57,8 +57,8 @@ def main() -> int:
         _avisar_ja_aberto()
         return 0
     try:
-        from chamados.interface.app import App
-        App().mainloop()
+        from chamados.janela import abrir
+        abrir()
     except Exception:
         # Erro antes da janela abrir: registra e mostra, em vez de sumir sem aviso
         logging.critical("Falha ao abrir o programa:\n%s", traceback.format_exc())
@@ -73,8 +73,8 @@ def main() -> int:
 def _avisar_ja_aberto():
     """Aviso com a identidade visual da Cadari; sem a interface, cai na caixa do Windows."""
     try:
-        from chamados.interface.dialogos import mensagem_sem_janela
-        mensagem_sem_janela("Programa já aberto", MENSAGEM_JA_ABERTO)
+        from chamados.janela import aviso_sem_janela
+        aviso_sem_janela("Programa já aberto", MENSAGEM_JA_ABERTO)
     except Exception:
         logging.warning("Aviso de programa já aberto sem a interface:\n%s", traceback.format_exc())
         _mostrar_erro(MENSAGEM_JA_ABERTO)

@@ -73,9 +73,9 @@ scripts\gerar_executavel.bat producao
 
    O argumento é obrigatório: ele grava o ambiente dentro do exe. Gere `testes` a partir da `develop` e `producao` a partir da `main`.
 
-3. O resultado é `dist\Abertura de Chamados (TESTES).exe` ou, em Produção, `dist\Abertura de Chamados.exe` (cerca de 35 MB) e `dist\CadariChamados-vX.Y.Z.zip`, o pacote para anexar na Release do GitHub. As pastas `build\` e `dist\` são temporárias e não vão para o GitHub.
+3. O resultado é `dist\Abertura de Chamados (TESTES).exe` ou, em Produção, `dist\Abertura de Chamados.exe` (cerca de 24 MB) e `dist\CadariChamados-vX.Y.Z.zip`, o pacote para anexar na Release do GitHub. As pastas `build\` e `dist\` são temporárias e não vão para o GitHub.
 
-O `.bat` usa a receita `scripts\abertura_de_chamados.spec`, que gera um `.exe` único com o pacote `chamados`, a pasta `assets` (imagens), o ícone, a tela de abertura e a importação oculta exigida pelo tkcalendar. Use sempre o `.bat`, em vez de montar o comando do PyInstaller à mão.
+O `.bat` usa a receita `scripts\abertura_de_chamados.spec`, que gera um `.exe` único com o pacote `chamados`, a pasta `assets` (imagens), o ícone, a tela de abertura e as telas (`src\chamados\web`). As bibliotecas do WebView2 entram pelas regras do pywebview que o PyInstaller já traz. O exe precisa do WebView2 Runtime no computador, que vem no Windows 10 e 11 atualizados. Use sempre o `.bat`, em vez de montar o comando do PyInstaller à mão.
 
 ## Distribuir para a equipe
 

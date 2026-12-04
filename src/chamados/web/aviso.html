@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!--
+  Caixa de aviso quando a janela principal não vai abrir (ex.: programa já aberto).
+  janela.aviso_sem_janela() troca {{titulo}}, {{texto}} e {{tema}} e abre esta página sozinha,
+  por isso o estilo fica aqui dentro.
+-->
+<html lang="pt-BR" data-tema="{{tema}}">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { --fundo: #FFFFFF; --texto: #10475C; --topo: #10475C; --primario: #10475C; --primario-texto: #FFFFFF; }
+    [data-tema="escuro"] { --fundo: #060D11; --texto: #E8ECED; --topo: #08141A; --primario: #BCA985; --primario-texto: #060D11; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fundo); color: var(--texto);
+                 font-family: "Franklin Gothic Book", "Libre Franklin", "Segoe UI", Arial, sans-serif; font-size: 14.5px; }
+    body { display: flex; flex-direction: column; }
+    .cabecalho { background: var(--topo); color: #FFFFFF; display: flex; align-items: center; gap: 12px; height: 56px;
+                 padding: 0 24px; font-weight: 700; font-size: 15px; text-transform: uppercase; }
+    .cabecalho svg { height: 26px; }
+    .linha { height: 3px; background: #BCA985; }
+    .texto { flex: 1; padding: 22px 28px; line-height: 1.5; }
+    .botoes { display: flex; justify-content: flex-end; padding: 0 28px 22px; }
+    button { height: 38px; padding: 0 28px; border-radius: 4px; border: 1px solid var(--primario); background: var(--primario);
+             color: var(--primario-texto); font: inherit; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: none; box-shadow: 0 0 0 2px #BCA985; }
+    .rodape { height: 22px; background-color: var(--topo);
+              background-image: repeating-linear-gradient(135deg, #17546C 0 1px, transparent 1px 4.95px); }
+    [data-tema="escuro"] .rodape { background-image: repeating-linear-gradient(135deg, #0F2029 0 1px, transparent 1px 4.95px); }
+  </style>
+</head>
+<body>
+  <div class="cabecalho">
+    <svg viewBox="0 0 92 100" aria-hidden="true"><polygon points="0,50 26,50 35,72 22.7,100" fill="#AA9978"/><polygon points="67,0 91.8,0 47.7,100 22.7,100" fill="#BCA985"/></svg>
+    <span>{{titulo}}</span>
+  </div>
+  <div class="linha"></div>
+  <div class="texto">{{texto}}</div>
+  <div class="botoes"><button id="ok" type="button" autofocus>OK</button></div>
+  <div class="rodape"></div>
+  <script>
+    const fechar = () => window.pywebview && window.pywebview.api.fechar();
+    document.getElementById("ok").addEventListener("click", fechar);
+    document.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === "Escape") fechar(); });
+    window.addEventListener("load", () => document.getElementById("ok").focus());
+  </script>
+</body>
+</html>

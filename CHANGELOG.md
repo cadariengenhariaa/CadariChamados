@@ -2,6 +2,18 @@
 
 Formato: a versão mais nova primeiro. Cada versão distribuída deve ter uma entrada aqui e o mesmo número em `__version__` no `src/chamados/__init__.py`.
 
+## Não publicado
+
+### Alterado
+- Telas refeitas em HTML e CSS, numa janela com o motor do Edge (pywebview + WebView2), no lugar do CustomTkinter. A aparência e o funcionamento são os mesmos; decisão em `design/decisoes/0005-interface-pywebview.md`.
+- Zoom sem falhas no desenho: a janela não fica mais "craquelada" nem mostra o que está atrás enquanto o zoom muda. Vai de 70% a 180%, e as telas se reorganizam pela largura (uma coluna, colunas da lista que saem, filtros que quebram de linha) em vez de limitar o zoom.
+- A janela não trava mais enquanto o programa fala com o FlowUp ou com a pasta da rede: o botão mostra "Registrando...", "Salvando..." etc. e o resto continua respondendo.
+- Os filtros da aba Chamados se aplicam sozinhos, sem botão; a busca espera a pessoa parar de digitar.
+- O executável ficou menor (cerca de 24 MB).
+
+### Removido
+- Bibliotecas customtkinter, tkcalendar e babel. Os campos de data usam o calendário do próprio Windows/Edge.
+
 ## 2.6.0 (dezembro de 2026)
 
 ### Adicionado
